@@ -102,8 +102,8 @@ Fan-page text is generated once at registration from templates, so there is no p
 
 ## Links
 
-- Live demo: TODO
-- Code: TODO (public GitHub repository)
+- Live demo: https://o-ankomochi-o.github.io/oshipaw/
+- Code: https://github.com/o-ankomochi-o/oshipaw
 - Video (under 3 minutes): TODO
 - Notebook: attached under Project Files
 

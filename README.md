@@ -9,6 +9,8 @@ another pet who is still waiting. Rescuers post short updates (text, a photo or 
 thank-you update answers every fan who gave since the last one, so fans see what their treat did
 without the shelter filming a clip per payment.
 
+Live demo: https://o-ankomochi-o.github.io/oshipaw/
+
 Status: a working demo with **mock payments**. Fundraising is purely digital (no goods, no shipping).
 No card details are requested and no payment provider is contacted. Demo pets, fans and sponsors are
 synthetic: see [docs/SYNTHETIC_DATA.md](docs/SYNTHETIC_DATA.md).

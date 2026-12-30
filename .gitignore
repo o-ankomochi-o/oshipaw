@@ -1,5 +1,5 @@
-# Competition data must not be redistributed (Rules 4b)
-data/
+﻿# Competition data must not be redistributed (Rules 4b)
+/data/
 .venv/
 node_modules/
 __pycache__/
