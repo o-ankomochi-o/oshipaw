@@ -130,7 +130,7 @@ export function openCheckout(pet, startMode, onDone) {
       h("h2", {}, `Support ${name}`),
       h("div", { class: "chips", role: "group", "aria-label": "Kind of support" }, seg("monthly", "Every month"), seg("treat", "One-off treat")),
       h("div", { class: "amounts" }, chips, custom),
-      mode === "treat" ? h("p", { class: "muted" }, "A treat names what your gift is for. Nothing is bought or shipped through this site: the rescuer decides how the money is best used, and can thank everyone who gave with one photo or video update.") : null,
+      mode === "treat" ? h("p", { class: "muted" }, "A treat names what your gift is for. Nothing is bought or shipped through this site: the rescuer decides how the money is best used, and can thank everyone who gave with one photo or video update.") : "",
       summary,
       h("p", { class: "sim-note" }, "Simulated checkout. No real money moves and no card details are asked for."),
       h("label", { class: "check" }, decline, "Test option: make this payment fail"),
@@ -150,7 +150,7 @@ export function openCheckout(pet, startMode, onDone) {
             match.amount > 0 ? null : h("p", { class: "muted" }, match.reason),
             h("p", { class: "total" }, h("span", {}, `Went to ${name}'s care`), h("strong", {}, rm(payment.amount + match.amount))))
         : h("p", {}, "Declined (simulated). You were not charged and no sponsor money was released."),
-      ok ? h("p", { class: "muted" }, `When the rescuer posts news about ${name}, it appears on this page and under My support.`) : null,
+      ok ? h("p", { class: "muted" }, `When the rescuer posts news about ${name}, it appears on this page and under My support.`) : "",
       h("p", { class: "sim-note" }, `Simulated payment reference ${payment.id}.`),
       h("div", { class: "dialog-actions" },
         ok ? h("a", { class: "btn btn-ghost", href: "#/support", onclick: () => dialog.close() }, "See my support") : h("button", { class: "btn btn-ghost", type: "button", onclick: () => drawForm() }, "Try again"),
