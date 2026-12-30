@@ -1,0 +1,20 @@
+{
+ "model": "photo_appeal.onnx",
+ "input": {
+  "name": "image",
+  "layout": "NCHW",
+  "size": 224,
+  "range": "RGB 0..1, whole photo squashed (no crop)"
+ },
+ "output": {
+  "name": "score",
+  "meaning": "predicted Pawpularity-style score, 1-100; use only to order photos"
+ },
+ "backbone": "torchvision MobileNetV3-Large, ImageNet-1k V2 weights (BSD-3-Clause), frozen",
+ "head": {
+  "type": "ridge",
+  "alpha": 10000.0,
+  "training_rows": 9912
+ },
+ "validation": "see reports/photo_appeal/report.md, row '4 ridge: frozen embeddings'"
+}

@@ -1,0 +1,11 @@
+# Competition data must not be redistributed (Rules 4b)
+data/
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+# per-row out-of-fold predictions keyed by competition PetID / photo Id
+reports/**/oof*.csv
+
+# local tool settings
+.claude/

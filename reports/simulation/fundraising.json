@@ -1,0 +1,199 @@
+{
+ "base": {
+  "policy": "newest",
+  "transfer": false,
+  "appeal_long": 0.8,
+  "monthly_share": 0.3,
+  "transfer_accept": 0.6,
+  "churn": 0.08,
+  "gamma": 1.0,
+  "long_tail_mean": 100.0,
+  "arrivals": 30.0,
+  "views": 2000.0,
+  "base_conv": 0.01,
+  "appeal_sigma": 0.5,
+  "photo_corr": 0.35,
+  "jitter": 2.0,
+  "burn_in": 200,
+  "eval_days": 365,
+  "seed": 0
+ },
+ "default_table": [
+  {
+   "policy": "newest",
+   "transfer": false,
+   "total": 64336.125,
+   "ratio": 1.0,
+   "ratio_sd": 0.0,
+   "share_long": 0.566418084696319,
+   "long_zero": 0.628294153977742,
+   "top1": 0.22176938418284656,
+   "subs": 43880.0
+  },
+  {
+   "policy": "newest",
+   "transfer": true,
+   "total": 99936.125,
+   "ratio": 1.55359538439608,
+   "ratio_sd": 0.02487923995148657,
+   "share_long": 0.7139593451259986,
+   "long_zero": 0.4433607593848182,
+   "top1": 0.17169211094868575,
+   "subs": 79251.875
+  },
+  {
+   "policy": "random",
+   "transfer": false,
+   "total": 68146.375,
+   "ratio": 1.0594365889933357,
+   "ratio_sd": 0.028160954163200982,
+   "share_long": 0.8302590072646892,
+   "long_zero": 0.49224826422603024,
+   "top1": 0.266310511827514,
+   "subs": 48583.125
+  },
+  {
+   "policy": "random",
+   "transfer": true,
+   "total": 99651.125,
+   "ratio": 1.5492498927479725,
+   "ratio_sd": 0.06253242939483655,
+   "share_long": 0.8782073662914167,
+   "long_zero": 0.37828591891760394,
+   "top1": 0.20724463738912685,
+   "subs": 80071.875
+  },
+  {
+   "policy": "popular",
+   "transfer": false,
+   "total": 182926.125,
+   "ratio": 2.843024284292931,
+   "ratio_sd": 0.28365259567993606,
+   "share_long": 0.8021990626513956,
+   "long_zero": 0.7036816327392938,
+   "top1": 0.7436449219944262,
+   "subs": 128123.75
+  },
+  {
+   "policy": "popular",
+   "transfer": true,
+   "total": 275492.375,
+   "ratio": 4.282263393515546,
+   "ratio_sd": 0.2774315541080703,
+   "share_long": 0.8396489454353904,
+   "long_zero": 0.430199753589504,
+   "top1": 0.5056570563297776,
+   "subs": 220695.0
+  },
+  {
+   "policy": "photo_only",
+   "transfer": false,
+   "total": 97469.0,
+   "ratio": 1.5166603253255708,
+   "ratio_sd": 0.11589570852430728,
+   "share_long": 0.8431045025471916,
+   "long_zero": 0.7063746413927885,
+   "top1": 0.6681895330418043,
+   "subs": 69547.5
+  },
+  {
+   "policy": "photo_only",
+   "transfer": true,
+   "total": 147884.75,
+   "ratio": 2.3009870520960916,
+   "ratio_sd": 0.21379208283592693,
+   "share_long": 0.8825925606102303,
+   "long_zero": 0.4762853036283535,
+   "top1": 0.4601251737659157,
+   "subs": 120149.375
+  },
+  {
+   "policy": "wait_photo",
+   "transfer": false,
+   "total": 97333.0,
+   "ratio": 1.5135719337883484,
+   "ratio_sd": 0.10361964882465641,
+   "share_long": 0.9228105983904755,
+   "long_zero": 0.6888692892563859,
+   "top1": 0.6903566747756384,
+   "subs": 71703.125
+  },
+  {
+   "policy": "wait_photo",
+   "transfer": true,
+   "total": 133998.625,
+   "ratio": 2.0834321718910775,
+   "ratio_sd": 0.13919709458230542,
+   "share_long": 0.9358038686617043,
+   "long_zero": 0.5351287388683494,
+   "top1": 0.49744245713511026,
+   "subs": 108509.375
+  },
+  {
+   "policy": "wait_mix",
+   "transfer": false,
+   "total": 82550.0,
+   "ratio": 1.2837913831175392,
+   "ratio_sd": 0.051830081256381756,
+   "share_long": 0.9192448054923066,
+   "long_zero": 0.610167888182667,
+   "top1": 0.43143710814199787,
+   "subs": 60455.0
+  },
+  {
+   "policy": "wait_mix",
+   "transfer": true,
+   "total": 117289.0,
+   "ratio": 1.823991055364484,
+   "ratio_sd": 0.059573043718305733,
+   "share_long": 0.9341025991815167,
+   "long_zero": 0.5209215591774501,
+   "top1": 0.3182211084382328,
+   "subs": 95100.625
+  },
+  {
+   "policy": "wait_rotate",
+   "transfer": false,
+   "total": 73753.625,
+   "ratio": 1.146862562075607,
+   "ratio_sd": 0.040518687196502305,
+   "share_long": 0.910903119134303,
+   "long_zero": 0.5829663872724835,
+   "top1": 0.3268430300423419,
+   "subs": 54166.25
+  },
+  {
+   "policy": "wait_rotate",
+   "transfer": true,
+   "total": 104185.375,
+   "ratio": 1.619895210394141,
+   "ratio_sd": 0.041203278309513675,
+   "share_long": 0.9356067984018748,
+   "long_zero": 0.5285604329229696,
+   "top1": 0.26394109261685617,
+   "subs": 84620.625
+  },
+  {
+   "policy": "oracle_rotate",
+   "transfer": false,
+   "total": 77194.625,
+   "ratio": 1.1999236440343901,
+   "ratio_sd": 0.01504572360675441,
+   "share_long": 0.9786804837976787,
+   "long_zero": 0.4132634527414428,
+   "top1": 0.286423892903576,
+   "subs": 58018.125
+  },
+  {
+   "policy": "oracle_rotate",
+   "transfer": true,
+   "total": 106593.25,
+   "ratio": 1.6570342108425127,
+   "ratio_sd": 0.04705641978543305,
+   "share_long": 0.9808223607002615,
+   "long_zero": 0.3225275959862832,
+   "top1": 0.2240731443059357,
+   "subs": 87269.375
+  }
+ ]
+}

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python vs browser parity check</title>
+</head>
+<body>
+<h1>Python vs browser parity check</h1>
+<p>Compares the browser pipeline (JS feature encoder + onnxruntime-web) with values computed in Python by <code>src/build_web_assets.py</code>.</p>
+<pre id="out">running...</pre>
+<script type="module">
+import { encodeFeatures, getWaitMeta, predictWaitBatch, scorePhotoData, PHOTO_SIZE } from "../js/models.js";
+
+const out = document.getElementById("out");
+try {
+  const cases = await (await fetch("cases.json")).json();
+  const meta = await getWaitMeta();
+
+  // 1) JS feature encoder vs Python feature matrix
+  let encMax = 0, encBad = 0;
+  cases.records.forEach((r, i) => {
+    const x = encodeFeatures(r, meta);
+    let rowBad = false;
+    x.forEach((v, k) => { const d = Math.abs(v - cases.features[i][k]); encMax = Math.max(encMax, d); if (d > 1e-6) rowBad = true; });
+    if (rowBad) encBad++;
+  });
+
+  // 2) wait-time model end to end (encoder + ONNX) vs Python probabilities
+  const t0 = performance.now();
+  const res = await predictWaitBatch(cases.records);
+  const waitMs = performance.now() - t0;
+  let probMax = 0;
+  res.forEach((r, i) => r.proba.forEach((p, k) => { probMax = Math.max(probMax, Math.abs(p - cases.proba[i][k])); }));
+
+  // 3) photo model on a formula-defined input vs Python onnxruntime
+  const n = PHOTO_SIZE * PHOTO_SIZE, x = new Float32Array(3 * n);
+  for (let c = 0; c < 3; c++) for (let i = 0; i < PHOTO_SIZE; i++) for (let j = 0; j < PHOTO_SIZE; j++)
+    x[c * n + i * PHOTO_SIZE + j] = ((i * 7 + j * 13 + c * 29) % 256) / 255;
+  const t1 = performance.now();
+  const score = await scorePhotoData(x);
+  const photoFirstMs = performance.now() - t1;
+  const t2 = performance.now();
+  for (let k = 0; k < 5; k++) await scorePhotoData(x);
+  const photoMs = (performance.now() - t2) / 5;
+
+  const result = {
+    records: cases.records.length,
+    encoder: { maxAbsDiff: encMax, rowsWithMismatch: encBad, pass: encBad === 0 },
+    waitTime: { maxAbsProbDiff: probMax, pass: probMax < 1e-5, batchMsIncludingLoad: Math.round(waitMs) },
+    photo: { browser: score, python: cases.photo.expected, absDiff: Math.abs(score - cases.photo.expected), pass: Math.abs(score - cases.photo.expected) < 1e-2, firstCallMsIncludingLoad: Math.round(photoFirstMs), msPerPhoto: Math.round(photoMs) },
+  };
+  result.allPass = result.encoder.pass && result.waitTime.pass && result.photo.pass;
+  out.textContent = JSON.stringify(result, null, 2);
+} catch (e) {
+  out.textContent = "ERROR: " + (e?.stack || e);
+}
+</script>
+</body>
+</html>
