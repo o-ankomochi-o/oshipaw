@@ -2,7 +2,7 @@
 
 *Back one shelter pet like a fan, from RM3. The pets least likely to be adopted are shown first, and both models run in the visitor's browser.*
 
-<!-- Draft for the Kaggle Writeup. Limit: 1,500 words. Items marked TODO are not done yet. -->
+<!-- Draft for the Kaggle Writeup. Limit: 1,500 words. -->
 
 ## The problem
 
@@ -105,7 +105,7 @@ Fan-page text is generated once from templates, so there is no per-view cost. **
 
 - Live demo: https://o-ankomochi-o.github.io/oshipaw/
 - Code: https://github.com/o-ankomochi-o/oshipaw
-- Video (under 3 minutes): TODO
+- Video (under 3 minutes): https://youtu.be/1aY6txzxr18
 - Notebook: attached under Project Files
 
 No live PetFinder.my site or app was scraped or queried. Only the competition datasets were used, and none of their rows or photos appear in the demo or repository.

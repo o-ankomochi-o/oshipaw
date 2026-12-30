@@ -13,7 +13,7 @@
 | Writeup 本文 | できている（Video の行だけ未記入） | `docs/WRITEUP.md` |
 | カバー画像 | できている | `docs/media/cover.png`（2560x1280） |
 | スクリーンショット 8 枚 | できている | `docs/media/01_feed.png` 〜 `08_graduation.png`（各 2560x1600） |
-| 動画（3 分以内、YouTube） | **未作成** | 台本は `docs/VIDEO_SCRIPT.md` |
+| 動画（3 分以内、YouTube） | できている（2:44、限定公開） | https://youtu.be/1aY6txzxr18 |
 | Notebook | バージョン 5 が実行済み、非公開 | `kinakomochi/fur-good-fan-pages-models-and-simulations` |
 | 公開デモ | 公開中 | https://o-ankomochi-o.github.io/oshipaw/ |
 | 公開リポジトリ | 公開中 | https://github.com/o-ankomochi-o/oshipaw |
