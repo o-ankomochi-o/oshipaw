@@ -80,7 +80,9 @@ export function openCheckout(pet, startMode, onDone) {
   let changed = false;
   const body = h("div", { class: "dialog-body" });
   const dialog = h("dialog", { class: "checkout", "aria-label": `Support ${name}` }, body);
-  dialog.addEventListener("close", () => { dialog.remove(); if (changed) onDone(); });
+  const openedOn = location.hash;
+  // Redraw the pet's page only if the visitor is still on it.
+  dialog.addEventListener("close", () => { dialog.remove(); if (changed && location.hash === openedOn) onDone(); });
   dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
 
   async function drawForm(message) {

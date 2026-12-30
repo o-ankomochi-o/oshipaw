@@ -402,6 +402,8 @@ async function refreshNavCount() {
 // ---------- router ----------
 async function route() {
   const [path, query] = (location.hash.slice(1) || "/").split("?");
+  // A checkout left open belongs to the page being left (browser Back can change the page under it).
+  document.querySelectorAll("dialog").forEach((d) => d.remove());
   try {
     if (!labels) { labels = await loadLabels(); await ensureSeeded(labels); }
     if (path === "/" || path === "") await viewFeed();
