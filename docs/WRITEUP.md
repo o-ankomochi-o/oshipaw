@@ -21,7 +21,7 @@ A "Donate now" button asks people to fund an organisation. People who cannot ado
 ## Who pays, and how money reaches rescuers
 
 - **Fans** pay pledges and treats. **Sponsors** (pet-food brands, clinics) commit a monthly budget that is released as matches.
-- **Intended path:** fan to payment provider to PetFinder.my, which pays out to the verified shelter or rescuer who listed the pet; the sponsor's match is released from its committed budget to the same pet.
+- **Intended path:** fan to payment provider to PetFinder.my, which pays out to the verified shelter or rescuer who listed the pet. Running payouts through PetFinder.my puts rescuer verification and the payer-is-not-payee check in one place. The sponsor's match is released from its committed budget to the same pet.
 - **Simulated in the demo:** all payments (no card details are asked for, no provider is contacted), sponsor budgets and rules, pledge renewals (a demo clock can be advanced), and payouts. Demo pets, fans, sponsors and updates are synthetic and documented in the repository. There are no accounts; the demo keeps data in the visitor's own browser.
 
 ## The models, and how they were validated
@@ -88,10 +88,11 @@ A second simulation replays attacks against the demo's own matching rule (the Py
 | Model inference | US$0 | Runs in the browser; no server, no paid API |
 | Static hosting | US$0 to 3 | Measured first load 15.7 MB compressed, cached afterwards; about 16 GB a month |
 | Database, payment webhooks, media storage | US$5 to 25 | Not built; our estimate, not a quote |
-| Payment fees | about RM68 (10% of funds) | Assumed 3% + RM0.50 per charge, about 95 charges |
-| **Funds from fans** | **about RM690** (range RM140 to RM1,380) | Simulation scaled to 6 profile views per user; 1% of views convert |
+| **Funds from fans** | **about RM345** (RM140 to RM690) | Simulation scaled to 6 profile views per user; 0.5% of views convert (0.2% to 1%) |
+| Payment fees, one charge per payment | about RM60 (17% of funds) | Stripe Malaysia list price: 3% + RM1.00 per charge, plus 0.7% on subscriptions |
+| Payment fees, RM20 prepaid top-ups | about RM28 (8%) | Same price list; top-ups are not built |
 
-Fan-page text is generated once at registration from templates, so there is no per-view cost at all. The largest cost is the payment fee, not computing: a RM3 treat loses about 20% to it, which argues for a small wallet top-up or a higher minimum. The funds figure depends on an unmeasured conversion rate; at one fifth of it the funds are about RM140 and the fixed backend cost matters. Sponsor matches are extra and not counted.
+Fan-page text is generated once from templates, so there is no per-view cost. **The largest cost is the payment fee, not computing.** At list price a RM3 treat loses 36% and a RM10 pledge 14%, so a real deployment should take a prepaid top-up, or one combined charge per fan each month, rather than charge each small gift. The conversion rate is unmeasured; our central case is half the simulation's default. In the low case the fixed backend would take a large share of RM140, so the system makes most sense on PetFinder.my's existing accounts and storage. Sponsor matches are extra and not counted.
 
 ## Limitations
 

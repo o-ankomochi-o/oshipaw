@@ -11,28 +11,53 @@ Source: `reports/simulation/fundraising.md`, default assumptions, the demo's fee
 | Step | Value |
 |---|---|
 | Simulated traffic | 2,000 profile views a day = 60,000 a month (*assumed*) |
-| Simulated fan money | RM82,550 a year = RM6,879 a month |
-| Fan money per 1,000 profile views | RM115 |
-| Profile views per active user per month | 6 (*assumed*; 3 and 12 give the range) |
-| 1,000 active users | 6,000 views, RM690 a month (RM340 to RM1,380) |
-| With pledge transfer (RM117,289 a year) | RM980 a month |
-| If 0.2% of views convert instead of 1% | about RM140 a month |
+| Simulated fan money, 1% of views convert | RM82,550 a year = RM6,879 a month = RM115 per 1,000 views |
+| Profile views per active user per month | 6 (*assumed*), so 1,000 active users = 6,000 views |
 
-The simulation assumes 1% of profile views become a paid support (*assumed*), one-off amounts of
-RM3/5/10 and pledges of RM5/10/20. Scaling by traffic is linear because conversion is per view. Sponsor
-matches are not included.
+The conversion rate has not been measured. The simulation's default (1% of views) would mean
+roughly 60 paid supports a month from 1,000 active users, which may be optimistic, so the Writeup
+uses half of it as the central case. Scaling by conversion and by traffic is linear because
+conversion is per view.
+
+| Case | Views that convert | Funds per month | Charges (one-off + pledge) |
+|---|---|---|---|
+| Low | 0.2% | RM138 | 8 + 11 = 19 |
+| Central | 0.5% | RM344 | 20 + 28 = 47 |
+| High (simulation default) | 1% | RM688 | 39 + 56 = 95 |
+
+Charges assume the simulation's split (27% of fan money one-off at a mean of RM4.75, 73% pledges at a
+mean of RM9). With pledge transfer the simulated total is 1.42 times higher (RM117,289 a year).
+Sponsor matches are not included.
 
 ## Payment fees
 
-Fee per charge: 3% + RM0.50 (*assumed*, the same figure `src/sim_abuse.py` uses; to be replaced by the
-chosen provider's real price list).
+Price list: Stripe Malaysia, public pricing page (stripe.com/en-my/pricing), read on 30 December
+2026: **3% + MYR 1.00** per successful card charge or bank transaction, and **0.7%** of subscription
+volume for recurring billing. Other providers and local bank-transfer gateways were not checked and
+may be cheaper. Payout fees to rescuers are not included.
 
-| Step | Value |
-|---|---|
-| One-off share of fan money | 27% of RM690 = RM186, about 39 charges at a mean of RM4.75 |
-| Pledge share | 73% = RM502, about 56 charges at a mean of RM9 |
-| Fees | 3% x RM690 + RM0.50 x 95 = about RM68, 10% of funds |
-| Fee on a single RM3 treat | RM0.59, 20% |
+| One payment | Fee | Share lost |
+|---|---|---|
+| RM3 treat | RM1.09 | 36% |
+| RM5 treat | RM1.15 | 23% |
+| RM10 treat | RM1.30 | 13% |
+| RM5 pledge | RM1.18 | 24% |
+| RM10 pledge | RM1.37 | 14% |
+| RM20 pledge | RM1.74 | 9% |
+| RM20 prepaid top-up | RM1.60 | 8% |
+
+| Case | One charge per payment | RM20 prepaid top-ups |
+|---|---|---|
+| Low, RM138 | RM24 (17%) | RM11 (8%) |
+| Central, RM344 | RM60 (17%) | RM28 (8%) |
+| High, RM688 | RM119 (17%) | RM55 (8%) |
+
+The flat RM1.00 dominates at these amounts, which is why the Writeup recommends a prepaid top-up or
+one combined charge per fan each month. Neither is built in the demo.
+
+`src/sim_abuse.py` was written before this check and uses 3% + RM0.50 as the fee a self-dealing
+rescuer loses. The real fee is higher, which makes that attack slightly less profitable than the
+report says; the shares of the sponsor budget taken are what the Writeup quotes.
 
 ## Hosting and inference
 
