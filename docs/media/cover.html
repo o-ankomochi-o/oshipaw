@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OshiPaw cover image (source)</title>
+<!-- Source of docs/media/cover.png. Rendered at 1280 x 640. The pets are the demo's drawn illustrations. -->
+<style>
+  html, body { margin: 0; }
+  body {
+    width: 1280px; height: 640px; overflow: hidden; box-sizing: border-box;
+    background: #fbf7f1; color: #2a2522;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: grid; grid-template-columns: 560px 1fr; align-items: center; gap: 40px; padding: 0 64px;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; font: 700 34px "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .mark { width: 34px; height: 34px; border-radius: 50%; background: #c2512f; }
+  h1 { font: 600 58px/1.12 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; letter-spacing: -.01em; margin: 30px 0 22px; }
+  p { font-size: 23px; line-height: 1.45; color: #6a615b; margin: 0; }
+  .facts { display: flex; gap: 10px; margin-top: 30px; flex-wrap: wrap; }
+  .facts span { font-size: 17px; font-weight: 600; padding: 8px 16px; border-radius: 999px; background: #e3efe9; color: #2f5d50; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: center; }
+  .card { background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 2px rgba(42,37,34,.06), 0 8px 24px rgba(42,37,34,.08); }
+  .card:nth-child(2) { transform: translateY(-34px); }
+  .pic { position: relative; }
+  .pic img { display: block; width: 100%; aspect-ratio: 1; }
+  .tag { position: absolute; left: 10px; top: 10px; background: #c2512f; color: #fff; font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+  .card div.txt { padding: 12px 14px 14px; }
+  .name { font: 600 21px "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .sub { font-size: 14px; color: #6a615b; margin-top: 3px; }
+</style>
+</head>
+<body>
+  <div>
+    <div class="brand"><span class="mark"></span>OshiPaw</div>
+    <h1>Be a fan of a pet who is still waiting.</h1>
+    <p>Fan pages for shelter pets. The ones likely to wait longest are shown first.</p>
+    <div class="facts"><span>Models run in the browser</span><span>Simulated payments</span></div>
+  </div>
+  <div class="cards" id="cards"></div>
+<script type="module">
+  import { avatarDataUrl } from "../../web/js/avatar.js";
+  const pets = [
+    { id: "demo-06", name: "Oyen", sub: "Cat · 8 months", fields: { Type: 2, Color1: 3, Color2: 7 } },
+    { id: "demo-03", name: "Kopi", sub: "Dog · 5 years", fields: { Type: 1, Color1: 1, Color2: 2 } },
+    { id: "demo-07", name: "Pandan", sub: "Cat · 3 years", fields: { Type: 2, Color1: 1, Color2: 7 } },
+  ];
+  document.getElementById("cards").innerHTML = pets.map((p) => `
+    <div class="card"><div class="pic"><img alt="" src="${avatarDataUrl(p)}"><span class="tag">Likely a long wait</span></div>
+    <div class="txt"><div class="name">${p.name}</div><div class="sub">${p.sub}</div></div></div>`).join("");
+  document.body.dataset.ready = "1";
+</script>
+</body>
+</html>
