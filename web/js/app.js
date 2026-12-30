@@ -197,16 +197,33 @@ function select(name, options, value) {
   return h("select", { name }, options.map(([v, t]) => h("option", { value: v, selected: String(v) === String(value) }, t)));
 }
 
+const MIN_PHOTO_SIDE = 64;
+
+// True when the picture has almost no variation in brightness (an empty or single-colour image).
+// This is an input check, not an animal detector: a landscape or a document still passes.
+function isBlank(chw) {
+  const n = chw.length / 3;
+  let sum = 0, sq = 0;
+  for (let i = 0; i < n; i++) {
+    const y = 0.299 * chw[i] + 0.587 * chw[n + i] + 0.114 * chw[2 * n + i];
+    sum += y; sq += y * y;
+  }
+  const mean = sum / n;
+  return Math.sqrt(Math.max(0, sq / n - mean * mean)) < 0.02;
+}
+
 async function readPhoto(file) {
   if (!file.type.startsWith("image/")) throw new Error(`${file.name} is not an image.`);
   let bmp;
   try { bmp = await createImageBitmap(file); } catch { throw new Error(`${file.name} could not be read as an image.`); }
+  if (Math.min(bmp.width, bmp.height) < MIN_PHOTO_SIDE) { bmp.close?.(); throw new Error(`${file.name} is too small (under ${MIN_PHOTO_SIDE} pixels on a side).`); }
+  const tensor = photoTensorData(bmp);
+  if (isBlank(tensor)) { bmp.close?.(); throw new Error(`${file.name} looks blank (one flat colour), so it was left out.`); }
   const scale = Math.min(1, 720 / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
   c.width = Math.max(1, Math.round(bmp.width * scale));
   c.height = Math.max(1, Math.round(bmp.height * scale));
   c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-  const tensor = photoTensorData(bmp);
   bmp.close?.();
   return { dataUrl: c.toDataURL("image/jpeg", 0.82), tensor };
 }
