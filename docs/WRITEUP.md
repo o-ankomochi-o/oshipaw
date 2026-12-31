@@ -13,16 +13,17 @@ A "Donate now" button asks people to fund an organisation. People who cannot ado
 1. **Register.** A rescuer fills in the usual profile form and adds photos.
 2. **Fan page, generated once.** The photo model picks the cover photo. The wait-time model places the pet in one of three groups (shorter, longer, longest expected wait). A first-person introduction is built from templates using only the facts in the form, is labelled as generated, and never invents medical history or a backstory.
 3. **Feed.** Longest-wait group first; inside a group, by photo score with a daily shuffle so the same few pets do not take everything.
-4. **Back a pet.** A monthly pledge (RM5/10/20) or a one-off named treat (RM3 to RM10, such as "a lick treat" or "a game of fetch"). The treat is a label on a donation: nothing is bought or shipped.
+4. **Back a pet.** A monthly pledge (RM5/10/20) or a one-off named treat (RM3 to RM10, such as "a game of fetch"). The treat is a label on a donation: nothing is bought or shipped.
 5. **Sponsor matching.** Sponsors add money to *paid* support only, never to free likes.
-6. **News back.** Rescuers post short updates (text, a photo, or a clip of up to 30 seconds). One thank-you post answers every fan who gave since the last one, so staff do not film a clip per payment.
+6. **News back.** Rescuers post short updates (text, a photo or a short clip). One thank-you post answers every fan who gave since the last one, so staff do not film a clip per payment.
 7. **Graduation.** When a pet is adopted, its fans are told and offered a transfer of their pledge to a suggested pet that is still waiting.
+8. **Small goals and recognition.** Each page shows how much of 30 days of care recent support covered, and a covered pet's page points to an uncovered long-stayer. Waiting-day milestones are announced a week ahead, and a first payment earns a permanent fan number. These follow published findings on goal proximity and fan recognition (sources in the repository). Their effect here is unmeasured, and the care costs are assumed.
 
 ## Who pays, and how money reaches rescuers
 
 - **Fans** pay pledges and treats. **Sponsors** (pet-food brands, clinics) commit a monthly budget that is released as matches.
 - **Intended path:** fan to payment provider to PetFinder.my, which pays out to the verified shelter or rescuer who listed the pet. Running payouts through PetFinder.my puts rescuer verification and the payer-is-not-payee check in one place. The sponsor's match is released from its committed budget to the same pet.
-- **Simulated in the demo:** all payments (no card details are asked for, no provider is contacted), sponsor budgets and rules, pledge renewals (a demo clock can be advanced), and payouts. Demo pets, fans, sponsors and updates are synthetic and documented in the repository. There are no accounts; the demo keeps data in the visitor's own browser.
+- **Simulated in the demo:** all payments (no card details are asked for, no provider is contacted), sponsor budgets and rules, pledge renewals, and payouts. Demo pets, fans, sponsors and updates are synthetic and documented in the repository.
 
 ## The models, and how they were validated
 
@@ -53,7 +54,7 @@ Everything below is in the attached Notebook, which runs end to end on CPU.
 | Frozen embeddings + ridge (deployed) | 0.34 | 62.0% |
 | Fine-tuned network (GPU run) | 0.31 | 60.8% |
 
-When two photos differ by 20 points or more it orders them correctly 70% of the time. The simpler model beat the fine-tuned one, so we ship the simpler one.
+When two photos differ by 20 points or more it orders them correctly 70% of the time. The simpler model beat the fine-tuned one, so we ship it.
 
 **What the models get wrong.** About a quarter of long-stay pets fall in the bottom half of the ranking and look like any other pet on the form. Rescuers with a single listing are under-estimated by about 0.11. The data is from 2018. The photo signal is modest, and there is no guard against a photo with no animal in it.
 
@@ -61,7 +62,7 @@ When two photos differ by 20 points or more it orders them correctly 70% of the 
 
 ## Does "longest wait first" raise more money?
 
-We could not measure this, so we simulated it and report the result with its limits. Pets keep their real adoption class and out-of-fold prediction; supporter behaviour is assumed. Figures are fan money over a simulated year relative to a newest-first feed.
+We could not measure this, so we simulated it. Pets keep their real adoption class and out-of-fold prediction; supporter behaviour is assumed. Figures are fan money over a simulated year relative to a newest-first feed.
 
 | Setting | Ratio |
 |---|---|
@@ -71,7 +72,7 @@ We could not measure this, so we simulated it and report the result with its lim
 | Pledge transfer at adoption, newest-first feed | 1.55 |
 | OshiPaw's feed with pledge transfer | 1.82 |
 
-The honest claim is narrower than our starting idea. Reordering alone moves money between pets without creating any. The gain comes from pledges, which last longer on pets that stay listed, and **pledge transfer is a bigger lever than ranking**. What the ranking clearly changes is who is funded: the share going to pets not adopted within 100 days rises from 57% to 92%. Transfer acceptance (assumed 60%) is the first thing to measure in a pilot.
+Reordering alone moves money between pets without creating any. The gain comes from pledges, which last longer on pets that stay listed, and **pledge transfer is a bigger lever than ranking**. What the ranking changes is who is funded: the share going to pets not adopted within 100 days rises from 57% to 92%. Transfer acceptance (assumed 60%) is the first thing to measure.
 
 ## Bots and abuse
 
@@ -100,12 +101,5 @@ Fan-page text is generated once from templates, so there is no per-view cost. **
 - Traffic is held fixed across feed orders; a less engaging feed could lose visitors.
 - The demo has no accounts, shared database or real payments.
 - Group placement relies on self-reported form fields, which a dishonest rescuer could tune.
-
-## Links
-
-- Live demo: https://o-ankomochi-o.github.io/oshipaw/
-- Code: https://github.com/o-ankomochi-o/oshipaw
-- Video (under 3 minutes): https://youtu.be/1aY6txzxr18
-- Notebook: attached under Project Files
 
 No live PetFinder.my site or app was scraped or queried. Only the competition datasets were used, and none of their rows or photos appear in the demo or repository.

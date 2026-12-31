@@ -225,3 +225,8 @@ tbody tr:last-child td { border-bottom: 0; }
 .milestone p { margin: 0; flex: 1 1 16rem; }
 .tag-day { background: var(--amber-tint); color: var(--amber); }
 .card-photo .tag-day { right: auto; left: .6rem; }
+
+/* fan card */
+.fan-card { display: flex; align-items: center; gap: .7rem; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: .6rem .8rem; margin: .7rem 0; }
+.fan-no { flex: none; font: 700 .8rem var(--sans); letter-spacing: .03em; color: #fff; background: var(--calm); border-radius: 999px; padding: .3rem .7rem; white-space: nowrap; }
+.rows li.fan-card { justify-content: flex-start; margin: 0; }

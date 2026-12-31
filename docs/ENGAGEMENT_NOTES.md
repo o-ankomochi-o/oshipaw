@@ -12,8 +12,9 @@ measured or simulated.** The fundraising simulation in `reports/simulation` does
 | "Not covered yet" pointer | Fan page of a covered pet | Uncovered pets, longest expected wait group first (the wait-time model's groups), then the smaller share covered |
 | Waiting-day milestones | Feed cards, fan page | Day 30, 100, 200 and 365 since the page opened, shown from 7 days before to 2 days after |
 | Days of care | Checkout, My support | Amount divided by the pet's assumed daily care cost |
+| Fan number and "fan since" | Fan page, thank-you screen, My support | Order of first completed payment for that pet; kept after adoption; cheers and declined payments earn none |
 
-The code is in `web/js/goals.js`, with tests in `web/dev/goals.test.mjs`.
+The code is in `web/js/goals.js` and `web/js/fans.js`, with tests in `web/dev/goals.test.mjs` and `web/dev/fans.test.mjs`.
 
 ## Why
 
@@ -39,6 +40,10 @@ stay, and a study of DonorsChoose found that telling donors the outcome mattered
 Most of the monthly-giving figures come from vendors, not peer-reviewed work. Showing an amount as
 days of care is a cheap way to make impact concrete.
 
+**Being recognised.** A survey of 343 people who back creators by subscription found that recognition, image and altruism play a larger part there than in one-off campaigns. Surveys rely on what people say about their own motives. A fan number is a cheap form of recognition that costs the rescuer no work, and tying it to completed payments keeps it from being farmed.
+
+**Updates in moderation.** A 2025 study of 1,261 medical campaigns on a Chinese platform found that progress updates raised success with diminishing returns at high frequency, and that most effects of the written story disappeared once photos and progress were counted. A US study of GoFundMe found only weak links. The existing design, one thank-you update for everyone who gave since the last, fits the first result; nothing was changed for it.
+
 **Care cost as the unit.** Shelter sponsorship programmes commonly tie the monthly amount to an
 estimated cost per animal.
 
@@ -62,5 +67,8 @@ estimated cost per animal.
 - Habib, Hardisty, White, Kim (2025). The Closing-the-Gap Effect. https://journals.sagepub.com/doi/10.1177/00222437241270225
 - Social information decreases giving in late-stage fundraising campaigns. https://pmc.ncbi.nlm.nih.gov/articles/PMC9714697/
 - Donor Retention in Online Crowdfunding Communities: A Case Study of DonorsChoose.org. https://arxiv.org/pdf/1503.02729
+- Crowdfunding motivations: A focus on donors' perspectives. https://www.sciencedirect.com/science/article/abs/pii/S0040162518309223
+- Holistic Influence of Multimodal Medical Crowdfunding Affordances on Charitable Crowdfunding Outcome (2025). https://pmc.ncbi.nlm.nih.gov/articles/PMC12494109/
+- A cross-sectional study of social inequities in medical crowdfunding campaigns in the United States. https://arxiv.org/pdf/1908.11018
 - jeki, survey on fan-funded celebration advertising (2025 release). https://www.jeki.co.jp/info/files/upload/20250227/%E6%8E%A8%E3%81%97%E6%B4%BB%E3%83%BB%E5%BF%9C%E6%8F%B4%E5%BA%83%E5%91%8A%E8%AA%BF%E6%9F%BB2024_%E3%83%AA%E3%83%AA%E3%83%BC%E3%82%B9_250227HP.pdf
 - Shelter sponsorship pages, for example https://valleyanimal.org/sponsor/ and https://www.griffinpondanimalshelter.com/sponsor-a-shelter-pets-stay

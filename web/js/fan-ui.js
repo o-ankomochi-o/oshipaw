@@ -1,6 +1,7 @@
 // Fan-facing support UI: stats, simulated checkout, graduation hand-over, "My support" page.
 
 import { dateText, h, petName, rm } from "./dom.js";
+import { cardSummary, fanCard, fanCards } from "./fans.js";
 import { WINDOW_DAYS, careDays, fanImpact, goalProgress, nextUncovered } from "./goals.js";
 import { SPONSORS, petTotals, sponsorRemaining, validateAmount } from "./matching.js";
 import { allPets, getPet } from "./store.js";
@@ -25,7 +26,7 @@ export async function supportPanel(pet, refresh) {
 
   if (pet.status === "graduated") {
     const waiting = subs.filter((s) => s.fanId === S.ME && s.status === "awaiting-choice" && s.graduatedPetId === pet.id);
-    return h("div", { class: "cta" }, stats,
+    return h("div", { class: "cta" }, stats, fanCardNode(pet, ledger),
       ...(await Promise.all(waiting.map((s) => transferPrompt(s, refresh)))),
       waiting.length ? null : h("p", {}, `Support for ${name} is closed. `, h("a", { href: "#/" }, "Meet the pets still waiting.")));
   }
@@ -33,7 +34,7 @@ export async function supportPanel(pet, refresh) {
   const mySub = subs.find((s) => s.petId === pet.id && s.fanId === S.ME && s.status === "active");
   const goal = await goalBlock(pet, ledger);
   const cheerMsg = h("span", { class: "muted", role: "status" });
-  return h("div", { class: "cta" }, stats, goal,
+  return h("div", { class: "cta" }, stats, fanCardNode(pet, ledger), goal,
     h("div", { class: "cta-buttons" },
       mySub
         ? h("p", { class: "banner" }, `You support ${name} with ${rm(mySub.amount)} every month. `, h("a", { href: "#/support" }, "Manage"))
@@ -45,6 +46,17 @@ export async function supportPanel(pet, refresh) {
         if (r.ok) refresh(); else cheerMsg.textContent = r.reason;
       } }, "Cheer (free)"), cheerMsg),
     h("p", { class: "muted" }, "Sponsors add money to paid support only. Cheers are free and never move sponsor money."));
+}
+
+// ---------- fan card: a number and a date, earned by completed payments only ----------
+function fanCardNode(pet, ledger) {
+  const card = fanCard(S.ME, pet.id, ledger);
+  if (!card) return null;
+  const name = petName(pet.fields);
+  return h("p", { class: "fan-card" },
+    h("span", { class: "fan-no" }, `Fan no. ${card.number}`),
+    h("span", {}, h("strong", {}, `You are fan no. ${card.number} of ${name}`), pet.status === "graduated" ? ", who found a home" : "", `. Fan since ${dateText(card.since)}`,
+      cardSummary(card) ? ` · ${cardSummary(card)}` : "", "."));
 }
 
 // ---------- care goal: 30 days of this pet's care, and who is next once it is covered ----------
@@ -156,7 +168,7 @@ export function openCheckout(pet, startMode, onDone) {
       try {
         const res = await S.pay({ petId: pet.id, amount, mode, simulateDecline: decline.checked, gift: gift?.id ?? null });
         changed = true;
-        drawResult(res);
+        await drawResult(res);
       } catch (e) { drawForm(e.message); }
     });
 
@@ -173,8 +185,9 @@ export function openCheckout(pet, startMode, onDone) {
     await update();
   }
 
-  function drawResult({ payment, match }) {
+  async function drawResult({ payment, match }) {
     const ok = payment.status === "paid";
+    const card = ok ? fanCard(S.ME, pet.id, await S.ledger()) : null;
     body.replaceChildren(
       h("h2", {}, ok ? `Thank you. You are now a fan of ${name}.` : "The payment did not go through."),
       ok
@@ -184,6 +197,8 @@ export function openCheckout(pet, startMode, onDone) {
             match.amount > 0 ? null : h("p", { class: "muted" }, match.reason),
             h("p", { class: "total" }, h("span", {}, `Went to ${name}'s care`), h("strong", {}, rm(payment.amount + match.amount))))
         : h("p", {}, "Declined (simulated). You were not charged and no sponsor money was released."),
+      ok && card ? h("p", { class: "fan-card" }, h("span", { class: "fan-no" }, `Fan no. ${card.number}`),
+        h("span", {}, card.months + card.treats === 1 ? `You are fan no. ${card.number} of ${name}. The number stays yours.` : `Fan no. ${card.number} of ${name} since ${dateText(card.since)} · ${cardSummary(card)}.`)) : "",
       ok ? h("p", { class: "muted" }, `When the rescuer posts news about ${name}, it appears on this page and under My support.`) : "",
       h("p", { class: "sim-note" }, `Simulated payment reference ${payment.id}.`),
       h("div", { class: "dialog-actions" },
@@ -208,6 +223,7 @@ export async function supportPageNodes(refresh) {
   const unlocked = mine.filter((e) => e.kind === "match").reduce((s, e) => s + e.amount, 0);
   const active = subs.filter((s) => s.fanId === S.ME && s.status === "active");
   const waiting = subs.filter((s) => s.fanId === S.ME && s.status === "awaiting-choice");
+  const cards = fanCards(S.ME, ledger).filter((c) => byId.has(c.petId));
   const clockMsg = h("p", { class: "muted", role: "status" });
 
   return [
@@ -216,6 +232,11 @@ export async function supportPageNodes(refresh) {
     h("div", { class: "prose wide" },
       h("dl", { class: "stats" }, stat(rm(given), "you gave"), stat(rm(unlocked), "sponsors added because of you"), stat(new Set(paid.map((e) => e.petId)).size, "pets supported"),
         stat(`about ${fanImpact(S.ME, ledger, pets).days}`, "days of care, with sponsors")),
+      cards.length ? h("section", {}, h("h2", {}, "Your fan cards"),
+        h("p", { class: "muted" }, "A fan number is given at your first completed payment for a pet and never changes, also after the pet is adopted."),
+        h("ul", { class: "rows" }, cards.map((c) => h("li", { class: "fan-card" },
+          h("span", { class: "fan-no" }, `Fan no. ${c.number}`),
+          h("span", {}, link(c.petId), byId.get(c.petId)?.status === "graduated" ? " (found a home)" : "", ` · fan since ${dateText(c.since)}`, cardSummary(c) ? ` · ${cardSummary(c)}` : ""))))) : null,
       await newsSection(),
       waiting.length ? h("section", {}, h("h2", {}, "Needs your choice"), ...(await Promise.all(waiting.map((s) => transferPrompt(s, refresh))))) : null,
       h("section", {}, h("h2", {}, "Monthly support"),
