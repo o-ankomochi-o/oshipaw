@@ -212,3 +212,16 @@ tbody tr:last-child td { border-bottom: 0; }
 .update-form textarea { width: 100%; }
 .tag-news { background: var(--accent); }
 .nav-count { display: inline-block; min-width: 1.25rem; margin-left: .3rem; padding: 0 .35rem; border-radius: 999px; background: var(--accent); color: #fff; font-size: .72rem; font-weight: 700; text-align: center; line-height: 1.25rem; }
+
+/* care goal and waiting-day milestones */
+.goal { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: .8rem .9rem; margin: .7rem 0; }
+.goal p { margin: .25rem 0 0; }
+.goal-head { display: flex; justify-content: space-between; gap: 1rem; margin: 0; }
+.goal-note { font-size: .8rem; }
+.meter-goal span { background: var(--calm); }
+.meter-goal.is-covered span { background: var(--accent); }
+.card .meter { height: 6px; margin: .45rem 0 .1rem; }
+.milestone { background: var(--amber-tint); color: var(--amber); border-radius: 12px; padding: .8rem .9rem; margin: .2rem 0 .8rem; display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; }
+.milestone p { margin: 0; flex: 1 1 16rem; }
+.tag-day { background: var(--amber-tint); color: var(--amber); }
+.card-photo .tag-day { right: auto; left: .6rem; }

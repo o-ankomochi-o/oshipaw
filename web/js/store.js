@@ -55,6 +55,9 @@ export async function loadLabels() {
   return r.json();
 }
 
+// How long a few demo pets have been listed, so waiting-day milestones can be seen. Made up, like the pets.
+const SEED_WAITING_DAYS = { "demo-03": 97, "demo-06": 28, "demo-11": 143 };
+
 // Demo pets: synthetic profiles, scored offline by the real wait-time model (see src/build_web_assets.py).
 export async function ensureSeeded(labels) {
   const seeded = await tx("meta", "readonly", (s) => s.get("seeded"));
@@ -67,7 +70,7 @@ export async function ensureSeeded(labels) {
   for (const [i, p] of seed.pets.entries()) {
     const { id, proba, photoScore, ...fields } = p;
     await putPet({
-      id, source: "demo", createdAt: now - (i + 1) * 86400000,
+      id, source: "demo", createdAt: now - (SEED_WAITING_DAYS[id] ?? 12 + ((i * 23) % 70)) * 86400000,
       fields, note: "", photos: [], coverIndex: -1, coverPickedBy: "none", photoScore,
       wait: summarizeWait(proba, meta),
       bio: { text: generateBio(fields, labels, id), generatedAt: now, method: "template-v1" },

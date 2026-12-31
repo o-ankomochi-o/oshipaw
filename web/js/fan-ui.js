@@ -1,6 +1,7 @@
 // Fan-facing support UI: stats, simulated checkout, graduation hand-over, "My support" page.
 
 import { dateText, h, petName, rm } from "./dom.js";
+import { WINDOW_DAYS, careDays, fanImpact, goalProgress, nextUncovered } from "./goals.js";
 import { SPONSORS, petTotals, sponsorRemaining, validateAmount } from "./matching.js";
 import { allPets, getPet } from "./store.js";
 import * as S from "./support.js";
@@ -30,8 +31,9 @@ export async function supportPanel(pet, refresh) {
   }
 
   const mySub = subs.find((s) => s.petId === pet.id && s.fanId === S.ME && s.status === "active");
+  const goal = await goalBlock(pet, ledger);
   const cheerMsg = h("span", { class: "muted", role: "status" });
-  return h("div", { class: "cta" }, stats,
+  return h("div", { class: "cta" }, stats, goal,
     h("div", { class: "cta-buttons" },
       mySub
         ? h("p", { class: "banner" }, `You support ${name} with ${rm(mySub.amount)} every month. `, h("a", { href: "#/support" }, "Manage"))
@@ -43,6 +45,27 @@ export async function supportPanel(pet, refresh) {
         if (r.ok) refresh(); else cheerMsg.textContent = r.reason;
       } }, "Cheer (free)"), cheerMsg),
     h("p", { class: "muted" }, "Sponsors add money to paid support only. Cheers are free and never move sponsor money."));
+}
+
+// ---------- care goal: 30 days of this pet's care, and who is next once it is covered ----------
+export function goalMeter(g) {
+  return h("div", { class: `meter meter-goal${g.covered ? " is-covered" : ""}`, role: "img", "aria-label": `${g.pct} percent of the care goal` }, h("span", { style: `width:${g.pct}%` }));
+}
+
+async function goalBlock(pet, ledger) {
+  const name = petName(pet.fields);
+  const at = await S.now();
+  const g = goalProgress(pet, ledger, at);
+  const next = g.covered ? nextUncovered(pet, await allPets(), ledger, at)[0] : null;
+  return h("section", { class: "goal", "aria-label": "Care goal" },
+    h("p", { class: "goal-head" }, h("strong", {}, `Care, last ${WINDOW_DAYS} days`), h("span", {}, `${rm(g.got)} of ${rm(g.goal)}`)),
+    goalMeter(g),
+    g.covered
+      ? h("p", {}, `${name}'s care is covered for now. More support still goes to ${name}.`,
+          next ? [" Not covered yet: ", h("a", { href: `#/pet/${encodeURIComponent(next.pet.id)}` }, petName(next.pet.fields)),
+            ` (${next.pet.wait.band === "longest" ? "likely a long wait, " : ""}${rm(next.progress.got)} of ${rm(next.progress.goal)}).`] : "")
+      : h("p", {}, `About ${g.days} of ${WINDOW_DAYS} days covered. `, h("strong", {}, `${rm(g.left)} to go.`)),
+    h("p", { class: "muted goal-note" }, `${rm(g.goal)} for ${WINDOW_DAYS} days is an assumed care cost for this demo, not a figure from the rescuer.`));
 }
 
 // ---------- graduation: the fan decides where paused monthly support goes ----------
@@ -85,7 +108,17 @@ export function openCheckout(pet, startMode, onDone) {
   dialog.addEventListener("close", () => { dialog.remove(); if (changed && location.hash === openedOn) onDone(); });
   dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
 
+  // Give the gift a size the fan can picture: days of care, and whether it closes the gap.
+  let progress = null;
+  const goalLine = (total) => {
+    if (!progress) return null;
+    const days = careDays(total, progress.goal);
+    const text = `About ${days >= 1 ? Math.round(days) : "half a"} day${days >= 1.5 ? "s" : ""} of ${name}'s care.`;
+    return h("p", { class: "muted" }, text, !progress.covered && total >= progress.left ? h("strong", {}, ` This covers the rest of ${name}'s ${WINDOW_DAYS} days.`) : "");
+  };
+
   async function drawForm(message) {
+    progress = goalProgress(pet, await S.ledger(), await S.now());
     const summary = h("div", { class: "summary", "aria-live": "polite" });
     const error = h("p", { class: "error", role: "alert" }, message || "");
     const custom = h("input", { type: "number", min: 2, max: 500, step: 1, inputmode: "decimal", "aria-label": "Other amount in RM", placeholder: "Other" });
@@ -107,6 +140,7 @@ export function openCheckout(pet, startMode, onDone) {
         h("p", {}, h("span", {}, m.amount > 0 ? m.sponsorName : "Sponsor match"), h("strong", {}, m.amount > 0 ? `+ ${rm(m.amount)}` : "none")),
         m.amount > 0 ? null : h("p", { class: "muted" }, m.reason),
         h("p", { class: "total" }, h("span", {}, `Goes to ${name}'s care`), h("strong", {}, rm(amount + m.amount))),
+        goalLine(amount + m.amount),
       ].filter(Boolean));
     }
     custom.addEventListener("input", () => {
@@ -180,7 +214,8 @@ export async function supportPageNodes(refresh) {
     h("div", { class: "page-head" }, h("h1", {}, "My support"),
       h("p", {}, "Everything here is simulated and stored in this browser only.")),
     h("div", { class: "prose wide" },
-      h("dl", { class: "stats" }, stat(rm(given), "you gave"), stat(rm(unlocked), "sponsors added because of you"), stat(new Set(paid.map((e) => e.petId)).size, "pets supported")),
+      h("dl", { class: "stats" }, stat(rm(given), "you gave"), stat(rm(unlocked), "sponsors added because of you"), stat(new Set(paid.map((e) => e.petId)).size, "pets supported"),
+        stat(`about ${fanImpact(S.ME, ledger, pets).days}`, "days of care, with sponsors")),
       await newsSection(),
       waiting.length ? h("section", {}, h("h2", {}, "Needs your choice"), ...(await Promise.all(waiting.map((s) => transferPrompt(s, refresh))))) : null,
       h("section", {}, h("h2", {}, "Monthly support"),

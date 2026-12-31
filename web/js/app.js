@@ -1,7 +1,8 @@
 import { ageText, generateBio } from "./bio.js";
 import { coverUrl } from "./avatar.js";
 import { h, petName as displayName, rm } from "./dom.js";
-import { supportPageNodes, supportPanel } from "./fan-ui.js";
+import { goalMeter, openCheckout, supportPageNodes, supportPanel } from "./fan-ui.js";
+import { goalProgress, milestone, waitingDays } from "./goals.js";
 import { dayKey, petTotals } from "./matching.js";
 import { photoTensorData, predictWait, scorePhotoData, warmUp } from "./models.js";
 import { allPets, deleteFrom, deletePet, ensureSeeded, feedOrder, getPet, loadLabels, putPet, resetAll } from "./store.js";
@@ -44,9 +45,10 @@ let feedFilter = 0;
 async function viewFeed() {
   const [everyone, entries, unseen] = await Promise.all([allPets(), loadLedger(), myUnseen()]);
   const fresh = new Set(unseen.map((u) => u.petId));
-  const pets = feedOrder(everyone, dayKey(await demoNow()));
+  const at = await demoNow();
+  const pets = feedOrder(everyone, dayKey(at));
   const graduates = everyone.filter((p) => p.status === "graduated").sort((a, b) => b.graduatedAt - a.graduatedAt);
-  const card = (pet) => petCard(pet, petTotals(pet.id, entries), fresh.has(pet.id));
+  const card = (pet) => petCard(pet, petTotals(pet.id, entries), fresh.has(pet.id), pet.status === "graduated" ? null : goalProgress(pet, entries, at), milestone(pet, at));
   const grid = h("div", { class: "grid" });
   const count = h("p", { class: "muted", "aria-live": "polite" });
 
@@ -81,22 +83,27 @@ async function viewFeed() {
       : null);
 }
 
-function petCard(pet, totals, hasNews = false) {
+function petCard(pet, totals, hasNews = false, goal = null, mark = null) {
   const f = pet.fields;
   return h("a", { class: "card", href: `#/pet/${encodeURIComponent(pet.id)}` },
     h("div", { class: "card-photo" },
       h("img", { src: coverUrl(pet), alt: pet.photos.length ? `Photo of ${displayName(f)}` : `Illustration of ${displayName(f)}`, loading: "lazy" }),
       band(pet),
       pet.source === "demo" ? h("span", { class: "tag" }, "Demo") : null,
-      hasNews ? h("span", { class: "tag tag-news" }, "New update") : null),
+      hasNews ? h("span", { class: "tag tag-news" }, "New update") : null,
+      mark ? h("span", { class: "tag tag-day" }, markText(mark)) : null),
     h("div", { class: "card-body" },
       h("h3", {}, displayName(f)),
       h("p", { class: "muted" }, [speciesName(f), ageText(f.Age), breedName(f)].join(" · ")),
       h("p", { class: "excerpt" }, pet.bio.text.split(". ").slice(1, 3).join(". ") + "."),
-      h("p", { class: "card-support" }, totals.fans
-        ? `${rm(totals.raised + totals.matched)} raised · ${totals.fans} ${totals.fans === 1 ? "fan" : "fans"}`
-        : "No fans yet")));
+      goal ? goalMeter(goal) : null,
+      h("p", { class: "card-support" },
+        goal ? (goal.covered ? "30 days of care covered" : `${rm(goal.left)} to go for 30 days of care`) : `${rm(totals.raised + totals.matched)} raised`,
+        ` · ${totals.fans ? `${totals.fans} ${totals.fans === 1 ? "fan" : "fans"}` : "no fans yet"}`)));
 }
+
+// A waiting-day milestone is this pet's "date": fans mark it together, the way they mark a birthday.
+const markText = (m) => (m.inDays > 0 ? `Day ${m.day} in ${m.inDays} ${m.inDays === 1 ? "day" : "days"}` : m.inDays === 0 ? `Day ${m.day} today` : `Day ${m.day} this week`);
 
 // ---------- fan page ----------
 async function viewPet(id, created, markRead = true) {
@@ -111,7 +118,10 @@ async function viewPet(id, created, markRead = true) {
   const f = pet.fields;
   const name = displayName(f);
   const hasPhotos = pet.photos.length > 0;
+  const at = await demoNow();
+  const mark = milestone(pet, at);
   const facts = [
+    pet.status === "graduated" ? null : `Waiting ${waitingDays(pet, at)} ${waitingDays(pet, at) === 1 ? "day" : "days"}`,
     speciesName(f), ageText(f.Age) + " old", breedName(f),
     f.Gender === 1 ? "Male" : f.Gender === 2 ? "Female" : "Mixed group",
     f.Quantity > 1 ? `Group of ${f.Quantity}` : null,
@@ -180,6 +190,10 @@ async function viewPet(id, created, markRead = true) {
       h("div", { class: "fan-main" },
         h("div", {}, band(pet)),
         h("h1", {}, name),
+        mark ? h("div", { class: "milestone" },
+          h("p", {}, h("strong", {}, mark.inDays > 0 ? `Day ${mark.day} of waiting is in ${mark.inDays} ${mark.inDays === 1 ? "day" : "days"}.` : mark.inDays === 0 ? `Today is day ${mark.day} of waiting.` : `${name} passed day ${mark.day} of waiting this week.`),
+            ` Fans mark the day together so it does not go by unnoticed.`),
+          h("button", { class: "btn btn-small", type: "button", onclick: () => openCheckout(pet, "treat", () => viewPet(id, false)) }, `Send a treat for day ${mark.day}`)) : null,
         h("ul", { class: "facts" }, facts.map((x) => h("li", {}, x))),
         h("div", { class: "intro" }, pet.bio.text,
           h("p", { class: "intro-note" }, "Auto-generated from the profile fields. No details were invented.")),
@@ -394,6 +408,7 @@ function viewAbout() {
         h("li", {}, h("strong", {}, "The fan page builds itself. "), "A photo model picks the cover, a wait-time model estimates how long the pet may wait, and templates write a first-person introduction from the entered facts."),
         h("li", {}, h("strong", {}, "The feed puts long-stayers first. "), "Pets are grouped by expected wait. Inside a group, the more appealing cover comes first."),
         h("li", {}, h("strong", {}, "Fans back a pet. "), "A small monthly amount or a one-off treat. Sponsors add money to completed payments only, with monthly limits per fan, per pet, and per fan for each pet. Free cheers and accounts that cannot pay unlock nothing. In our simulation these limits reduce, but do not remove, what a rescuer could take by paying their own pets from several accounts; a real service would also need to check that payer and recipient are different people."),
+        h("li", {}, h("strong", {}, "Every pet has a small goal. "), "Each page shows how much of 30 days of care the last 30 days of support covered. People give more readily when a goal looks reachable, so the goal is one pet's month, not a large campaign total. When a pet is covered, its page points to a likely long-stayer who is not. The care cost is an assumed figure in this demo. Waiting-day milestones (day 30, 100, 200, 365) are shown a week ahead so fans can mark the day."),
         h("li", {}, h("strong", {}, "Fans get news back. "), "The rescuer can post short updates with a photo or a video clip. One-off treats have names (a lick treat, playtime with a wand toy); they say what the gift is for, nothing is bought or shipped through the site, and one thank-you update answers everyone who gave since the last one, so a shelter films one clip a week instead of one per payment."),
         h("li", {}, h("strong", {}, "Adoption is a graduation. "), "When a pet finds a home, its monthly fans are paused and asked where to move their support. The suggestion favours pets likely to wait longest, then similar pets, then pets with few fans. It is a simple rule, not a trained model.")),
       h("section", {}, h("h2", {}, "Payments are simulated"),
