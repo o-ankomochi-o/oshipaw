@@ -1,5 +1,5 @@
 {
- "note": "SYNTHETIC demo profiles written by hand for this project. Wait-time probabilities come from the real model applied to these synthetic fields. photoScore is a random placeholder because demo pets use illustrations.",
+ "note": "SYNTHETIC demo profiles written by hand for this project. Wait-time probabilities come from the real model applied to these synthetic fields. Pets with a photos list use the author's own photos of other cats (not the animals described), scored by the real photo model; for the others photoScore is a random placeholder because they use illustrations.",
  "pets": [
   {
    "Breed2": 0,
@@ -38,7 +38,7 @@
    "Color3": 0,
    "Quantity": 1,
    "VideoAmt": 0,
-   "PhotoAmt": 1,
+   "PhotoAmt": 2,
    "Name": "Mochi",
    "Type": 2,
    "Age": 2,
@@ -55,13 +55,24 @@
    "State": 41401,
    "id": "demo-02",
    "proba": [
-    0.015069813467562199,
-    0.4192892611026764,
-    0.3116583228111267,
-    0.15163882076740265,
-    0.10234373062849045
+    0.015558011829853058,
+    0.5051509737968445,
+    0.25191619992256165,
+    0.13902750611305237,
+    0.08834733068943024
    ],
-   "photoScore": 39.8
+   "photoScore": 32.82,
+   "photos": [
+    {
+     "file": "data/photos/demo-02-1.png",
+     "score": 28.27
+    },
+    {
+     "file": "data/photos/demo-02-2.png",
+     "score": 32.82
+    }
+   ],
+   "coverIndex": 1
   },
   {
    "Breed2": 0,
@@ -100,7 +111,7 @@
    "Color3": 0,
    "Quantity": 1,
    "VideoAmt": 0,
-   "PhotoAmt": 1,
+   "PhotoAmt": 3,
    "Name": "Luna",
    "Type": 2,
    "Age": 14,
@@ -117,13 +128,28 @@
    "State": 41326,
    "id": "demo-04",
    "proba": [
-    0.018890703096985817,
-    0.2524428963661194,
-    0.23205070197582245,
-    0.19951410591602325,
-    0.29710152745246887
+    0.020557954907417297,
+    0.24388165771961212,
+    0.26134607195854187,
+    0.1596062183380127,
+    0.314608097076416
    ],
-   "photoScore": 46.8
+   "photoScore": 48.3,
+   "photos": [
+    {
+     "file": "data/photos/demo-04-1.png",
+     "score": 48.3
+    },
+    {
+     "file": "data/photos/demo-04-2.png",
+     "score": 37.83
+    },
+    {
+     "file": "data/photos/demo-04-3.png",
+     "score": 40.73
+    }
+   ],
+   "coverIndex": 0
   },
   {
    "Breed2": 0,
@@ -162,7 +188,7 @@
    "Color3": 0,
    "Quantity": 1,
    "VideoAmt": 0,
-   "PhotoAmt": 1,
+   "PhotoAmt": 3,
    "Name": "Oyen",
    "Type": 2,
    "Age": 8,
@@ -179,13 +205,28 @@
    "State": 41327,
    "id": "demo-06",
    "proba": [
-    0.009873301722109318,
-    0.07857903093099594,
-    0.1815928965806961,
-    0.2525475025177002,
-    0.477407306432724
+    0.009018178097903728,
+    0.07536037266254425,
+    0.18817441165447235,
+    0.29099172353744507,
+    0.43645530939102173
    ],
-   "photoScore": 54.3
+   "photoScore": 41.12,
+   "photos": [
+    {
+     "file": "data/photos/demo-06-1.png",
+     "score": 30.17
+    },
+    {
+     "file": "data/photos/demo-06-2.png",
+     "score": 30.9
+    },
+    {
+     "file": "data/photos/demo-06-3.png",
+     "score": 41.12
+    }
+   ],
+   "coverIndex": 2
   },
   {
    "Breed2": 0,
@@ -193,7 +234,7 @@
    "Color3": 0,
    "Quantity": 1,
    "VideoAmt": 0,
-   "PhotoAmt": 1,
+   "PhotoAmt": 3,
    "Name": "Pandan",
    "Type": 2,
    "Age": 36,
@@ -210,13 +251,28 @@
    "State": 41401,
    "id": "demo-07",
    "proba": [
-    0.025895312428474426,
-    0.05721261352300644,
-    0.20803453028202057,
-    0.1199653148651123,
-    0.5888922214508057
+    0.01930502988398075,
+    0.05028598755598068,
+    0.204765185713768,
+    0.12200581282377243,
+    0.6036380529403687
    ],
-   "photoScore": 48.6
+   "photoScore": 35.15,
+   "photos": [
+    {
+     "file": "data/photos/demo-07-1.png",
+     "score": 30.21
+    },
+    {
+     "file": "data/photos/demo-07-2.png",
+     "score": 35.15
+    },
+    {
+     "file": "data/photos/demo-07-3.png",
+     "score": 31.58
+    }
+   ],
+   "coverIndex": 1
   },
   {
    "Breed2": 0,
@@ -255,7 +311,7 @@
    "Color3": 0,
    "Quantity": 1,
    "VideoAmt": 0,
-   "PhotoAmt": 1,
+   "PhotoAmt": 2,
    "Name": "Sesame",
    "Type": 2,
    "Age": 4,
@@ -272,13 +328,24 @@
    "State": 41326,
    "id": "demo-09",
    "proba": [
-    0.006194792687892914,
-    0.42253583669662476,
-    0.23687738180160522,
-    0.13777972757816315,
-    0.19661226868629456
+    0.008142230100929737,
+    0.4202576279640198,
+    0.2908751666545868,
+    0.14687947928905487,
+    0.13384541869163513
    ],
-   "photoScore": 31.5
+   "photoScore": 36.7,
+   "photos": [
+    {
+     "file": "data/photos/demo-09-1.png",
+     "score": 36.7
+    },
+    {
+     "file": "data/photos/demo-09-2.png",
+     "score": 36.0
+    }
+   ],
+   "coverIndex": 0
   },
   {
    "Breed2": 0,
@@ -348,7 +415,7 @@
    "Color3": 0,
    "Quantity": 2,
    "VideoAmt": 0,
-   "PhotoAmt": 1,
+   "PhotoAmt": 2,
    "Name": "Kaya and Roti",
    "Type": 2,
    "Age": 5,
@@ -365,13 +432,24 @@
    "State": 41335,
    "id": "demo-12",
    "proba": [
-    0.007492257747799158,
-    0.17926636338233948,
-    0.07302545756101608,
-    0.15447163581848145,
-    0.5857442617416382
+    0.009266078472137451,
+    0.22498252987861633,
+    0.07263237982988358,
+    0.15747691690921783,
+    0.535642147064209
    ],
-   "photoScore": 53.0
+   "photoScore": 33.0,
+   "photos": [
+    {
+     "file": "data/photos/demo-12-1.png",
+     "score": 33.0
+    },
+    {
+     "file": "data/photos/demo-12-2.png",
+     "score": 24.83
+    }
+   ],
+   "coverIndex": 0
   }
  ]
 }

@@ -118,6 +118,10 @@ export function photoTensorData(source) {
   canvas.width = canvas.height = PHOTO_SIZE;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   ctx.imageSmoothingQuality = "high";
+  // Transparent areas (cut-out PNGs) become white, not black: the model was trained on opaque photos,
+  // and src/build_web_assets.py scores the demo photos the same way.
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, PHOTO_SIZE, PHOTO_SIZE);
   ctx.drawImage(source, 0, 0, PHOTO_SIZE, PHOTO_SIZE);
   const { data } = ctx.getImageData(0, 0, PHOTO_SIZE, PHOTO_SIZE);
   const n = PHOTO_SIZE * PHOTO_SIZE;

@@ -10,8 +10,10 @@ repository or the demo. This page lists every synthetic item, how it is generate
 | Item | Where | How it is made | Real inputs |
 |---|---|---|---|
 | 12 demo pets | `web/data/seed.json` | Profiles written by hand in `SEED_PETS` (`src/build_web_assets.py`) | None. Wait-time probabilities are the real model applied to these invented fields |
-| Demo photo scores | `photoScore` in `web/data/seed.json` | Uniform random number in 28-55, NumPy seed 42 | None |
-| Demo pet pictures | `web/js/avatar.js` | SVG drawn in code from the pet's species and colour fields | None |
+| Demo photo scores, 6 dogs | `photoScore` in `web/data/seed.json` | Uniform random number in 28-55, NumPy seed 42 | None |
+| Demo cat photos, 15 files | `web/data/photos/` | Photos taken by the project author of other cats (240 x 240 cut-outs, placed on a drawn wall-and-floor background by `src/make_demo_photos.py`), assigned by hand to the 6 synthetic cat profiles by coat colour | The author's own photos. Not from PetFinder.my or the competition data |
+| Demo photo scores, 6 cats | `photos[].score` in `web/data/seed.json` | The shipped photo model run on those files by `src/build_web_assets.py`; the highest score is the cover | The author's photos |
+| Demo dog pictures | `web/js/avatar.js` | SVG drawn in code from the pet's species and colour fields | None |
 | Demo fans, payments, cheers | `seedSupportHistory` in `web/js/store.js` | Fixed arithmetic pattern over the pet index (0-4 fans per pet, amounts RM3/5/10) | None. Sponsor matches come from the real matching rule |
 | Demo rescuer updates | `SEED_UPDATES` in `web/js/store.js` | Five short texts written by hand for this prototype (no photos or videos), flagged `synthetic: true` and shown with a "Demo" label | None |
 | Demo sponsors | `SPONSORS` in `web/js/matching.js` | Two invented companies with invented budgets and rules | None |
@@ -29,9 +31,16 @@ from any listing. The build script fills defaults, runs the exported wait-time m
 stores the five class probabilities, so the wait group shown in the demo is a real model output for
 an invented profile.
 
-Demo pets have no photographs. Their pictures are SVG illustrations generated in the browser, and
-their `photoScore` is a random placeholder (the photo model is only run on photos a user uploads in
-their own browser). Profiles a user registers are stored in that browser only (IndexedDB).
+Demo dogs have no photographs. Their pictures are SVG illustrations generated in the browser, and
+their `photoScore` is a random placeholder.
+
+Demo cats are shown with real photographs so that the photo model can be seen at work without
+uploading anything. The photographs are the project author's own pictures of other cats. They are
+not the animals described by the synthetic profiles (a profile may say "kitten" next to a photo of
+an adult cat), and the fan page says so under "How this page was made". Each cat's `PhotoAmt` field
+is set to its number of photos, so its wait-time probabilities are the model's output for that count.
+The scores were computed offline with bilinear resizing; the browser resizes a little differently,
+so a score recomputed there differs by up to about one point; the cover chosen is the same for all six cats. Profiles a user registers are stored in that browser only (IndexedDB).
 
 ## Demo support history and sponsors
 

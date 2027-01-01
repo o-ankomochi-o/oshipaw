@@ -68,10 +68,13 @@ export async function ensureSeeded(labels) {
   ]);
   const now = Date.now();
   for (const [i, p] of seed.pets.entries()) {
-    const { id, proba, photoScore, ...fields } = p;
+    const { id, proba, photoScore, photos = [], coverIndex = -1, ...fields } = p;
     await putPet({
       id, source: "demo", createdAt: now - (SEED_WAITING_DAYS[id] ?? 12 + ((i * 23) % 70)) * 86400000,
-      fields, note: "", photos: [], coverIndex: -1, coverPickedBy: "none", photoScore,
+      fields, note: "",
+      // Demo cats carry the author's own photos of other cats, scored offline by the shipped photo model.
+      photos: photos.map((x) => ({ dataUrl: new URL(x.file, WEB_ROOT).href, score: x.score })),
+      coverIndex, coverPickedBy: photos.length ? "model" : "none", photoScore,
       wait: summarizeWait(proba, meta),
       bio: { text: generateBio(fields, labels, id), generatedAt: now, method: "template-v1" },
     });

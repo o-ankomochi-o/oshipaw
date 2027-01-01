@@ -110,7 +110,7 @@ onnxmltools, skl2onnx, onnxruntime, matplotlib; Node 20+ for the web runtime and
 ## Data and rules
 
 - Only the competition's datasets are used, for non-commercial purposes. No competition rows or
-  photos are in this repository or in the demo.
+  photos are in this repository or in the demo. The cat photos in the demo are the author's own.
 - Nothing was scraped, crawled or copied from the live PetFinder.my site or app.
 - No API keys or passwords are needed or stored anywhere in this project.
 
@@ -118,6 +118,8 @@ onnxmltools, skl2onnx, onnxruntime, matplotlib; Node 20+ for the web runtime and
 
 - Code: MIT, see [LICENSE](LICENSE).
 - Documents (this README, `docs/`, `reports/`): CC BY 4.0.
+- Photos in `web/data/photos/`: taken by the project author, who keeps the copyright. They are
+  included for this demo and are not covered by the MIT or CC BY licences above.
 - `web/vendor/ort` is onnxruntime-web, MIT licence, copyright Microsoft Corporation.
 - The ONNX models and their metadata (`models/`, `web/models/`) were trained on, and summarise, the
   competition's datasets, which are provided for non-commercial use. They contain no dataset rows or

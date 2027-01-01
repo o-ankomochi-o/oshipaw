@@ -59,6 +59,18 @@ SEED_PETS = [
 ]
 DEFAULTS = dict(Breed2=0, Color2=0, Color3=0, Quantity=1, VideoAmt=0, PhotoAmt=1)
 
+# Photos for the demo cats: the project author's own photos of other cats (web/data/photos),
+# used with the author's permission. They are NOT the animals described by the synthetic
+# profiles and are not from the competition data or from PetFinder.my. Number of files per pet.
+SEED_PHOTOS = {"Mochi": 2, "Luna": 3, "Oyen": 3, "Pandan": 3, "Sesame": 2, "Kaya and Roti": 2}
+
+
+def photo_tensor(path: Path) -> np.ndarray:
+    """Whole photo squashed to 224x224, RGB 0..1, channel-first: the same input the browser builds."""
+    from PIL import Image
+    im = Image.open(path).convert("RGB").resize((224, 224), Image.BILINEAR)
+    return (np.asarray(im, np.float32) / 255.0).transpose(2, 0, 1)[None]
+
 
 def random_records(n: int, rng: np.random.Generator) -> list[dict]:
     breeds = [b for b, _ in DOG_BREEDS + CAT_BREEDS] + [0, 9999]
@@ -115,19 +127,28 @@ def main() -> None:
         return Xf, sess.run(["probabilities"], {"input": Xf})[0]
 
     rng = np.random.default_rng(SEED)
-    seeds = [{**DEFAULTS, **p} for p in SEED_PETS]
+    seeds = [{**DEFAULTS, **p, **({"PhotoAmt": SEED_PHOTOS[p["Name"]]} if p["Name"] in SEED_PHOTOS else {})} for p in SEED_PETS]
+    psess0 = ort.InferenceSession(str(ROOT / "models" / "photo_appeal.onnx"), providers=["CPUExecutionProvider"])
     _, proba = score(seeds)
     for i, (p, pr) in enumerate(zip(seeds, proba)):
         p["id"] = f"demo-{i + 1:02d}"
         p["proba"] = [float(v) for v in pr]
-        # Synthetic stand-in for the photo-appeal score: demo pets use drawn illustrations, not photos.
+        # Synthetic stand-in for the photo-appeal score, for demo pets shown as drawn illustrations.
         p["photoScore"] = float(np.round(rng.uniform(28, 55), 1))
+        if p["Name"] in SEED_PHOTOS:
+            # Real scores from the shipped photo model. The browser resizes slightly differently,
+            # so a score recomputed there can differ by up to about one point (checked: same cover for every demo cat).
+            files = [f"data/photos/{p['id']}-{n}.png" for n in range(1, SEED_PHOTOS[p["Name"]] + 1)]
+            scores = [float(psess0.run(None, {"image": photo_tensor(WEB / f)})[0][0]) for f in files]
+            p["photos"] = [{"file": f, "score": round(sc, 2)} for f, sc in zip(files, scores)]
+            p["coverIndex"] = int(np.argmax(scores))
+            p["photoScore"] = round(max(scores), 2)
     (WEB / "data" / "seed.json").write_text(json.dumps({
-        "note": "SYNTHETIC demo profiles written by hand for this project. Wait-time probabilities come from the real model applied to these synthetic fields. photoScore is a random placeholder because demo pets use illustrations.",
+        "note": "SYNTHETIC demo profiles written by hand for this project. Wait-time probabilities come from the real model applied to these synthetic fields. Pets with a photos list use the author's own photos of other cats (not the animals described), scored by the real photo model; for the others photoScore is a random placeholder because they use illustrations.",
         "pets": seeds}, indent=1), encoding="utf-8")
 
     # 4) parity cases
-    recs = random_records(200, rng) + [{k: v for k, v in s.items() if k not in ("id", "proba", "photoScore")} for s in seeds]
+    recs = random_records(200, rng) + [{k: v for k, v in s.items() if k not in ("id", "proba", "photoScore", "photos", "coverIndex")} for s in seeds]
     Xf, proba = score(recs)
     psess = ort.InferenceSession(str(ROOT / "models" / "photo_appeal.onnx"), providers=["CPUExecutionProvider"])
     c, i, j = np.meshgrid(np.arange(3), np.arange(224), np.arange(224), indexing="ij")

@@ -151,6 +151,7 @@ async function viewPet(id, created, markRead = true) {
     h("summary", {}, "How this page was made"),
     h("div", {},
       h("section", {}, h("h3", {}, "Cover photo"), scored,
+        hasPhotos && pet.source === "demo" ? h("p", { class: "muted" }, "Demo photos: the project author's own photos of other cats, not the animal in this synthetic profile. They are here so the photo model can be seen at work. The scores were computed by the same model before the page was built.") : null,
         hasPhotos ? h("p", { class: "muted" }, "Scores come from a model trained on PetFinder.my Pawpularity data. It is only used to order this pet's own photos and, together with a daily shuffle, pets inside the same wait group in the feed.") : null),
       h("section", {}, h("h3", {}, "Expected wait"),
         h("p", {}, band(pet)),
@@ -195,7 +196,7 @@ async function viewPet(id, created, markRead = true) {
       h("div", {},
         h("div", { class: "fan-cover" },
           h("img", { src: coverUrl(pet), alt: hasPhotos ? `Cover photo of ${name}` : `Illustration of ${name}` }),
-          !hasPhotos ? h("span", { class: "tag" }, pet.source === "demo" ? "Demo illustration" : "No photo yet") : null),
+          !hasPhotos ? h("span", { class: "tag" }, pet.source === "demo" ? "Demo illustration" : "No photo yet") : pet.source === "demo" ? h("span", { class: "tag" }, "Demo photo") : null),
         pet.photos.length > 1 ? h("div", { class: "thumbs" }, pet.photos.map((p, i) => i === pet.coverIndex ? null : h("img", { src: p.dataUrl, alt: `Photo ${i + 1} of ${name}`, loading: "lazy" }))) : null),
       h("div", { class: "fan-main" },
         h("div", {}, band(pet)),
@@ -431,7 +432,7 @@ function viewAbout() {
           h("li", {}, "Both are ranking aids. Neither is accurate enough to promise anything about one pet, and both reflect Malaysian listings from past years."),
           h("li", {}, "Introductions come from sentence templates, not a language model, so they cannot invent a backstory."))),
       h("section", {}, h("h2", {}, "Demo data"),
-        h("p", {}, "The pets that appear at first are synthetic profiles written for this prototype, shown with drawn illustrations. They are not real animals or real listings. Pets you register are stored only in this browser."),
+        h("p", {}, "The pets that appear at first are synthetic profiles written for this prototype. They are not real animals or real listings. Dogs are shown with drawn illustrations. Cats are shown with the project author's own photos of other cats, so that the photo model's scores and cover choice can be seen; those photos are not from PetFinder.my or the competition data. Pets you register are stored only in this browser."),
         h("p", {}, h("button", { class: "btn btn-ghost btn-small", type: "button", onclick: async () => {
           if (confirm("Remove every profile registered in this browser and restore the demo pets?")) { await resetAll(); await ensureSeeded(labels); location.hash = "#/"; }
         } }, "Reset demo data")))));
