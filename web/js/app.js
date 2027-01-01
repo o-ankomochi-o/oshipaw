@@ -6,6 +6,8 @@ import { goalProgress, milestone, waitingDays } from "./goals.js";
 import { dayKey, petTotals, recommendNext } from "./matching.js";
 import { photoTensorData, predictWait, scorePhotoData, warmUp } from "./models.js";
 import { allPets, deleteFrom, deletePet, ensureSeeded, feedOrder, getPet, loadLabels, putPet, resetAll } from "./store.js";
+import { aboutSection, allTalk, talkSection } from "./talk-ui.js";
+import { ABOUT_SECTIONS, cleanAbout } from "./talk.js";
 import { graduate, ledger as loadLedger, now as demoNow, subs as loadSubs } from "./support.js";
 import { allUpdates, markSeen, myUnseen, updatesSection } from "./updates-ui.js";
 
@@ -169,6 +171,7 @@ async function viewPet(id, created, markRead = true) {
           pet.source === "user" ? h("button", { class: "btn btn-danger btn-small", type: "button", onclick: async () => {
             if (confirm(`Remove the fan page for ${name}? This cannot be undone.`)) {
               for (const u of (await allUpdates()).filter((x) => x.petId === pet.id)) await deleteFrom("updates", u.id);
+              for (const t of (await allTalk()).filter((x) => x.petId === pet.id)) await deleteFrom("talk", t.id);
               await deletePet(pet.id); location.hash = "#/";
             }
           } }, "Remove this profile") : null))));
@@ -177,6 +180,8 @@ async function viewPet(id, created, markRead = true) {
   // After the rescuer posts, the page redraws without marking the news as read, so the demo can show how it reaches a fan.
   const updates = await updatesSection(pet, () => viewPet(id, false, false).then(refreshNavCount));
   if (markRead) await markSeen(pet.id);
+  const talk = await talkSection(pet, () => viewPet(id, false, false));
+  const aboutNode = aboutSection(pet, () => viewPet(id, false, false), talk.ask);
 
   // The same rule that picks a hand-over suggestion at adoption: wait group, likeness, fewer fans.
   const alike = recommendNext(pet, await allPets(), await loadSubs()).slice(0, 3);
@@ -209,8 +214,10 @@ async function viewPet(id, created, markRead = true) {
         h("div", { class: "intro" }, pet.bio.text,
           h("p", { class: "intro-note" }, "Auto-generated from the profile fields. No details were invented.")),
         pet.note ? h("p", { class: "note" }, h("strong", {}, "From the rescuer"), pet.note) : null,
+        aboutNode,
         panel,
         updates,
+        talk.node,
         alikeSection,
         made)));
 }
@@ -332,6 +339,9 @@ function viewRegister() {
         field("Adoption fee (RM)", h("input", { type: "number", name: "Fee", min: 0, max: LIMITS.fee, step: 1, value: 0, inputmode: "numeric", required: true }), "0 if free."),
         field("Location", select("State", [...labels.states.map((s) => [s.id, s.name]), [0, "Outside Malaysia"]], labels.states[0].id))),
       field("A note from you (optional)", h("textarea", { name: "note", maxlength: LIMITS.note }), "Shown as written, under your name as rescuer. Not used by the models and not rewritten.")),
+    h("fieldset", {}, h("legend", {}, "Their story, in your words (optional)"),
+      h("p", { class: "hint" }, "People want to know the animal they back. These are shown exactly as you write them, next to the automatic introduction. Nothing is generated: a part you leave empty is shown as not written yet, and visitors can ask you about it."),
+      ABOUT_SECTIONS.map((s) => field(s.label, h("textarea", { name: `about-${s.key}`, maxlength: s.limit, rows: 3 }), s.hint))),
     h("div", { class: "submit-row" }, submit, status),
     formError);
 
@@ -359,13 +369,14 @@ function viewRegister() {
       MaturitySize: int("MaturitySize"), FurLength: int("FurLength"),
       Vaccinated: int("Vaccinated"), Dewormed: int("Dewormed"), Sterilized: int("Sterilized"), Health: int("Health"),
       Quantity: quantity, Fee: fee, State: int("State"), VideoAmt: 0, PhotoAmt: photos.length,
-    }, note: String(d.get("note") || "").trim().slice(0, LIMITS.note) };
+    }, note: String(d.get("note") || "").trim().slice(0, LIMITS.note),
+      about: cleanAbout(Object.fromEntries(ABOUT_SECTIONS.map((s) => [s.key, d.get(`about-${s.key}`)]))) };
   }
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     formError.textContent = "";
-    const { errors, fields, note } = readFields();
+    const { errors, fields, note, about } = readFields();
     if (errors.length) {
       formError.textContent = errors.join(" ");
       form.querySelector(".field-error")?.focus();
@@ -386,7 +397,7 @@ function viewRegister() {
       scoredPhotos.forEach((p, i) => { if (coverIndex < 0 || p.score > scoredPhotos[coverIndex].score) coverIndex = i; });
       const id = `pet-${crypto.randomUUID().slice(0, 8)}`;
       await putPet({
-        id, source: "user", createdAt: Date.now(), fields, note,
+        id, source: "user", createdAt: Date.now(), fields, note, about,
         photos: scoredPhotos, coverIndex, coverPickedBy: coverIndex >= 0 ? "model" : "none",
         photoScore: coverIndex >= 0 ? scoredPhotos[coverIndex].score : null,
         wait, bio: { text: generateBio(fields, labels, id), generatedAt: Date.now(), method: "template-v1" },
@@ -421,6 +432,7 @@ function viewAbout() {
         h("li", {}, h("strong", {}, "The feed puts long-stayers first. "), "Pets are grouped by expected wait. Inside a group, the more appealing cover comes first."),
         h("li", {}, h("strong", {}, "Fans back a pet. "), "A small monthly amount or a one-off treat. Sponsors add money to completed payments only, with monthly limits per fan, per pet, and per fan for each pet. Free cheers and accounts that cannot pay unlock nothing. In our simulation these limits reduce, but do not remove, what a rescuer could take by paying their own pets from several accounts; a real service would also need to check that payer and recipient are different people."),
         h("li", {}, h("strong", {}, "Every pet has a small goal. "), "Each page shows how much of 30 days of care the last 30 days of support covered. People give more readily when a goal looks reachable, so the goal is one pet's month, not a large campaign total. When a pet is covered, its page points to a likely long-stayer who is not. The care cost is an assumed figure in this demo. Waiting-day milestones (day 30, 100, 200, 365) are shown a week ahead so fans can mark the day. A fan's first completed payment for a pet gives a fan number that never changes; free cheers earn none."),
+        h("li", {}, h("strong", {}, "The rescuer tells the whole story. "), "Next to the automatic introduction, the rescuer writes how the animal came to them, its health and medical history, its character, and what it likes. These are shown as written and are never generated. A part left empty is shown as not written yet. Visitors can ask questions and leave comments; an answered question stays on the page for the next visitor. Fans who have paid are shown with their fan number."),
         h("li", {}, h("strong", {}, "Fans get news back. "), "The rescuer can post short updates with a photo or a video clip. One-off treats have names (a lick treat, playtime with a wand toy); they say what the gift is for, nothing is bought or shipped through the site, and one thank-you update answers everyone who gave since the last one, so a shelter films one clip a week instead of one per payment."),
         h("li", {}, h("strong", {}, "Adoption is a graduation. "), "When a pet finds a home, its monthly fans are paused and asked where to move their support. The suggestion favours pets likely to wait longest, then pets most like the one the fan chose (species, age, breed, size, fur, colours), then pets with few fans. On the real adoption data this kept the share of real long-stayers among suggestions at 88% (75% for a random pick) while spreading 100 fans over 84 pets instead of 73. Likeness is a defined measure, not a learned preference.")),
       h("section", {}, h("h2", {}, "Payments are simulated"),
@@ -461,7 +473,9 @@ async function route() {
   } catch (err) {
     console.error(err);
     setPage("Error", "", h("div", { class: "empty" }, h("h1", {}, "The page could not load."),
-      h("p", {}, "Check that this browser allows site storage (private windows may block it), then reload.")));
+      h("p", {}, err?.name === "StorageBlockedError"
+        ? "This demo is open in another tab that is using an older version. Close the other tab, then reload this one."
+        : "Check that this browser allows site storage (private windows may block it), then reload.")));
   }
 }
 

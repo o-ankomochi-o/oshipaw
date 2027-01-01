@@ -1,6 +1,7 @@
 // Profiles live in this browser only (IndexedDB). The demo has no server and no accounts.
 
 import { generateBio } from "./bio.js";
+import { SEED_ABOUT, SEED_TALK } from "./demo-content.js";
 import { computeMatch } from "./matching.js";
 import { getWaitMeta, summarizeWait } from "./models.js";
 
@@ -13,7 +14,7 @@ let dbPromise = null;
 function db() {
   if (!dbPromise) {
     dbPromise = new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, 3);
+      const req = indexedDB.open(DB_NAME, 4);
       req.onupgradeneeded = (e) => {
         const d = req.result;
         if (e.oldVersion < 1) {
@@ -25,9 +26,21 @@ function db() {
           d.createObjectStore("subs", { keyPath: "id" }); // monthly support
         }
         if (e.oldVersion < 3) d.createObjectStore("updates", { keyPath: "id" }); // rescuer news and thank-you posts
+        if (e.oldVersion < 4) d.createObjectStore("talk", { keyPath: "id" }); // questions and comments, with the rescuer's answers
       };
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        // If a newer version of the demo opens in another tab, let go so that tab is not left waiting.
+        req.result.onversionchange = () => { req.result.close(); dbPromise = null; };
+        resolve(req.result);
+      };
       req.onerror = () => reject(req.error);
+      // Another tab still holds the older storage format open; the upgrade cannot start until it closes.
+      const blocked = () => { dbPromise = null; reject(Object.assign(new Error("storage is open in another tab"), { name: "StorageBlockedError" })); };
+      req.onblocked = blocked;
+      // A request queued behind another tab's pending upgrade gets no event at all, so also give up after a while.
+      const timer = setTimeout(blocked, 5000);
+      req.addEventListener("success", () => clearTimeout(timer));
+      req.addEventListener("error", () => clearTimeout(timer));
     });
   }
   return dbPromise;
@@ -61,7 +74,7 @@ const SEED_WAITING_DAYS = { "demo-03": 97, "demo-06": 28, "demo-11": 143 };
 // Demo pets: synthetic profiles, scored offline by the real wait-time model (see src/build_web_assets.py).
 export async function ensureSeeded(labels) {
   const seeded = await tx("meta", "readonly", (s) => s.get("seeded"));
-  if (seeded) return seedUpdates();
+  if (seeded) { await seedUpdates(); return seedStories(); }
   const [seed, meta] = await Promise.all([
     fetch(new URL("data/seed.json", WEB_ROOT)).then((r) => r.json()),
     getWaitMeta(),
@@ -82,6 +95,25 @@ export async function ensureSeeded(labels) {
   await seedSupportHistory(await allPets(), now);
   await tx("meta", "readwrite", (s) => s.put(true, "seeded"));
   await seedUpdates();
+  await seedStories();
+}
+
+// Synthetic rescuer accounts and a few questions and comments (web/js/demo-content.js).
+async function seedStories() {
+  if (await tx("meta", "readonly", (s) => s.get("seededStories"))) return;
+  const now = Date.now();
+  const pets = await allPets();
+  for (const pet of pets) {
+    if (pet.source === "demo" && !pet.about && SEED_ABOUT[pet.id]) await putPet({ ...pet, about: SEED_ABOUT[pet.id] });
+  }
+  for (const [i, [petId, daysAgo, fanId, kind, text, answer, answerDaysAgo]] of SEED_TALK.entries()) {
+    if (!pets.some((p) => p.id === petId)) continue;
+    await putIn("talk", {
+      id: `seed-talk-${i + 1}`, petId, fanId, kind, text, at: now - daysAgo * 86400000, synthetic: true,
+      answer: answer ? { text: answer, at: now - answerDaysAgo * 86400000 } : null,
+    });
+  }
+  await tx("meta", "readwrite", (s) => s.put(true, "seededStories"));
 }
 
 // Synthetic rescuer updates for a few demo pets (text only, written for this prototype).
@@ -131,7 +163,7 @@ async function seedSupportHistory(pets, now) {
 }
 
 export async function resetAll() {
-  for (const name of [STORE, "meta", "ledger", "subs", "updates"]) await tx(name, "readwrite", (s) => s.clear());
+  for (const name of [STORE, "meta", "ledger", "subs", "updates", "talk"]) await tx(name, "readwrite", (s) => s.clear());
 }
 
 export const allOf = (store) => tx(store, "readonly", (s) => s.getAll());

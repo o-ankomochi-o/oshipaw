@@ -238,3 +238,25 @@ tbody tr:last-child td { border-bottom: 0; }
 .alike-list img { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; flex: none; }
 .alike-list span { display: flex; flex-direction: column; min-width: 0; }
 .alike-list .muted { font-size: .8rem; }
+
+/* the rescuer's account, and questions and comments */
+.about, .talk-section { margin: 1.2rem 0; }
+.about-part { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: .7rem .9rem; margin: .5rem 0; }
+.about-part h3 { margin: 0 0 .25rem; font: 600 .82rem var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-soft); }
+.about-part p { margin: 0; }
+.about-text, .talk-text { white-space: pre-line; overflow-wrap: anywhere; }
+.about-form, .talk-form { display: grid; gap: .7rem; margin-top: .6rem; }
+.about-form textarea, .talk-form textarea, .answer-form textarea { width: 100%; }
+.talk { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: .7rem .9rem; margin: .5rem 0; }
+.talk p { margin: .2rem 0; }
+.talk-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; font-size: .85rem; }
+.who { font: 600 .78rem var(--sans); border: 1px solid var(--line); border-radius: 999px; padding: .12rem .55rem; }
+.who-rescuer { background: var(--calm-tint); color: var(--calm); border-color: transparent; }
+.chip-mini { font-size: .72rem; border: 1px solid var(--line); border-radius: 999px; padding: .05rem .45rem; color: var(--ink-soft); }
+.talk-answer { border-left: 3px solid var(--calm); margin: .5rem 0 .2rem; padding-left: .7rem; }
+.talk-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .6rem; margin-top: .3rem; }
+.answer-form { flex: 1 1 14rem; }
+.answer-form summary { cursor: pointer; font-size: .9rem; }
+.answer-form textarea { margin: .4rem 0; }
+.talk-form-row { display: flex; align-items: center; gap: .8rem; }
+.talk-section h3, .about + .cta h3 { font-size: 1rem; margin: .9rem 0 .3rem; }

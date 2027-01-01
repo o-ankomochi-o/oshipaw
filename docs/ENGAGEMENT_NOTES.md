@@ -12,9 +12,11 @@ measured or simulated.** The fundraising simulation in `reports/simulation` does
 | "Not covered yet" pointer | Fan page of a covered pet | Uncovered pets, longest expected wait group first (the wait-time model's groups), then the smaller share covered |
 | Waiting-day milestones | Feed cards, fan page | Day 30, 100, 200 and 365 since the page opened, shown from 7 days before to 2 days after |
 | Days of care | Checkout, My support | Amount divided by the pet's assumed daily care cost |
+| The rescuer's account | Registration form, fan page | Four free-text parts (how the animal came to them, health history, character, likes), shown as written, never generated; an empty part is shown as not written, with a button to ask |
+| Questions and comments | Fan page | Up to 300 characters, three posts a day per page; the rescuer answers and can remove; answered questions stay on the page; paying fans are shown with their fan number |
 | Fan number and "fan since" | Fan page, thank-you screen, My support | Order of first completed payment for that pet; kept after adoption; cheers and declined payments earn none |
 
-The code is in `web/js/goals.js` and `web/js/fans.js`, with tests in `web/dev/goals.test.mjs` and `web/dev/fans.test.mjs`.
+The code is in `web/js/goals.js`, `web/js/fans.js` and `web/js/talk.js`, each with a test file of the same name in `web/dev/`.
 
 ## Why
 
@@ -44,6 +46,10 @@ days of care is a cheap way to make impact concrete.
 
 **Updates in moderation.** A 2025 study of 1,261 medical campaigns on a Chinese platform found that progress updates raised success with diminishing returns at high frequency, and that most effects of the written story disappeared once photos and progress were counted. A US study of GoFundMe found only weak links. The existing design, one thank-you update for everyone who gave since the last, fits the first result; nothing was changed for it.
 
+**Telling the whole story, and answering questions.** A survey on why people do not take part in crowdfunding names lack of trust as a deterrent, and a survey of about 5,000 Japanese backers (run by a crowdfunding company) found the main complaint was poor communication. A US study of medical campaigns found that of updates, photos, videos and comments, only hearts and comments were linked to the number of donations, weakly. None of this is a test of our design. The rule we hold to is narrower: the rescuer's account is written by the rescuer, and the automatic introduction never adds to it.
+
+**What we chose not to build.** Ranked lists of givers and larger displays for larger gifts. In a randomised field experiment on a Chinese live-streaming platform (Yao, Lu and Chen 2024, abstract only read), showing more tips from other viewers made real viewers tip less and leave sooner, mostly the heavy tippers. Interviews with 23 YouTube Super Chat buyers describe small gifts being overshadowed by large ones. A large analysis of YouTube streams found more than 80% of chatting viewers never pay. This product collects many small gifts, so fan numbers follow order of joining, not amount, and free cheers and comments stay open to everyone.
+
 **Care cost as the unit.** Shelter sponsorship programmes commonly tie the monthly amount to an
 estimated cost per animal.
 
@@ -70,5 +76,9 @@ estimated cost per animal.
 - Crowdfunding motivations: A focus on donors' perspectives. https://www.sciencedirect.com/science/article/abs/pii/S0040162518309223
 - Holistic Influence of Multimodal Medical Crowdfunding Affordances on Charitable Crowdfunding Outcome (2025). https://pmc.ncbi.nlm.nih.gov/articles/PMC12494109/
 - A cross-sectional study of social inequities in medical crowdfunding campaigns in the United States. https://arxiv.org/pdf/1908.11018
+- Crowdfunding: Motivations and Deterrents for Participation. https://www.researchgate.net/publication/275961145_Crowdfunding_Motivations_and_Deterrents_for_Participation
+- Yao, Lu, Chen (2024), field experiment on viewer tipping and peer effects; registry entry https://www.socialscienceregistry.org/trials/19951
+- Lin (2024). 'Let's purchase coloured live chat messages'. https://www.tandfonline.com/doi/full/10.1080/1369118X.2024.2442407
+- Zhao et al. (2025). Who Reaps All the Superchats? https://arxiv.org/html/2503.00825v1
 - jeki, survey on fan-funded celebration advertising (2025 release). https://www.jeki.co.jp/info/files/upload/20250227/%E6%8E%A8%E3%81%97%E6%B4%BB%E3%83%BB%E5%BF%9C%E6%8F%B4%E5%BA%83%E5%91%8A%E8%AA%BF%E6%9F%BB2024_%E3%83%AA%E3%83%AA%E3%83%BC%E3%82%B9_250227HP.pdf
 - Shelter sponsorship pages, for example https://valleyanimal.org/sponsor/ and https://www.griffinpondanimalshelter.com/sponsor-a-shelter-pets-stay
