@@ -1,7 +1,7 @@
 // Profiles live in this browser only (IndexedDB). The demo has no server and no accounts.
 
 import { generateBio } from "./bio.js";
-import { SEED_ABOUT, SEED_TALK } from "./demo-content.js";
+import { SEED_ABOUT, SEED_LIVES, SEED_LIVE_QUESTIONS, SEED_TALK } from "./demo-content.js";
 import { computeMatch } from "./matching.js";
 import { getWaitMeta, summarizeWait } from "./models.js";
 
@@ -74,7 +74,7 @@ const SEED_WAITING_DAYS = { "demo-03": 97, "demo-06": 28, "demo-11": 143 };
 // Demo pets: synthetic profiles, scored offline by the real wait-time model (see src/build_web_assets.py).
 export async function ensureSeeded(labels) {
   const seeded = await tx("meta", "readonly", (s) => s.get("seeded"));
-  if (seeded) { await seedUpdates(); return seedStories(); }
+  if (seeded) { await seedUpdates(); await seedStories(); return seedLives(); }
   const [seed, meta] = await Promise.all([
     fetch(new URL("data/seed.json", WEB_ROOT)).then((r) => r.json()),
     getWaitMeta(),
@@ -96,6 +96,26 @@ export async function ensureSeeded(labels) {
   await tx("meta", "readwrite", (s) => s.put(true, "seeded"));
   await seedUpdates();
   await seedStories();
+  await seedLives();
+}
+
+// Synthetic joint live sessions: one past with a recap, one coming up with questions.
+async function seedLives() {
+  if (await tx("meta", "readonly", (s) => s.get("seededLives"))) return;
+  const now = Date.now();
+  const ids = new Set((await allPets()).map((p) => p.id));
+  const lives = ((await tx("meta", "readonly", (s) => s.get("lives"))) || []).filter((l) => !l.synthetic);
+  for (const s of SEED_LIVES) {
+    const d = new Date(now + s.days * 86400000);
+    d.setHours(s.hour, 0, 0, 0);
+    lives.push({ id: s.id, title: s.title, at: d.getTime(), link: "", note: s.note, petIds: s.petIds.filter((id) => ids.has(id)), synthetic: true,
+      recap: s.recap ? { text: s.recap, link: "", at: d.getTime() + 3600000 } : null });
+  }
+  await tx("meta", "readwrite", (s) => s.put(lives, "lives"));
+  for (const [i, [liveId, daysAgo, fanId, text, voters]] of SEED_LIVE_QUESTIONS.entries()) {
+    await putIn("talk", { id: `seed-liveq-${i + 1}`, kind: "live", liveId, petId: null, fanId, text, at: now - daysAgo * 86400000, votes: [fanId, ...voters], synthetic: true });
+  }
+  await tx("meta", "readwrite", (s) => s.put(true, "seededLives"));
 }
 
 // Synthetic rescuer accounts and a few questions and comments (web/js/demo-content.js).

@@ -73,6 +73,22 @@ export const SEED_ABOUT = {
   },
 };
 
+// Joint live sessions (web/js/live.js). No link is given: an invented session must not point at a real channel.
+// at: days from now (negative = past), hour of day.
+export const SEED_LIVES = [
+  { id: "seed-live-1", title: "December visit: four who are still waiting", days: -22, hour: 20, petIds: ["demo-03", "demo-06", "demo-12", "demo-11"],
+    note: "Forty minutes from the yard and the cat room.",
+    recap: "Kopi did his walk on camera and lay down in the sun halfway through, as promised. Oyen slept through his part. Kaya and Roti came out after ten minutes when the volunteer sat on the floor. Nala met two new dogs. We answered eleven questions; the most asked was about Kopi's leg, and the answer is now on his page." },
+  { id: "seed-live-2", title: "January visit: the long-waiters", days: 8, hour: 20, petIds: ["demo-03", "demo-11", "demo-07", "demo-01"],
+    note: "We will walk round the yard, then go to the quiet room for Pandan. Send questions before the day and we will start with the ones most people want answered." },
+];
+// [session id, days ago, fan id, text, ids of others who voted]
+export const SEED_LIVE_QUESTIONS = [
+  ["seed-live-2", 3, "demo-fan-6", "Can we see how Kopi walks on his bad leg?", ["demo-fan-7", "demo-fan-1", "demo-visitor-1"]],
+  ["seed-live-2", 2, "demo-visitor-2", "What would Nala need from a new home?", ["demo-fan-0"]],
+  ["seed-live-2", 1, "demo-fan-2", "Does Biscuit still carry his rope toy to everyone?", []],
+];
+
 // [pet id, days ago, fan id, kind, text, answer or null, days ago the answer was given]
 export const SEED_TALK = [
   ["demo-03", 20, "demo-fan-6", "question", "Does his leg hurt him? Can he still go on walks?", "It does not seem to. He walks twice a day, about twenty minutes each, and lies down when he has had enough. The vet saw him again last month and did not change anything.", 19],

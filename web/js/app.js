@@ -6,6 +6,7 @@ import { goalProgress, milestone, waitingDays } from "./goals.js";
 import { dayKey, petTotals, recommendNext } from "./matching.js";
 import { photoTensorData, predictWait, scorePhotoData, warmUp } from "./models.js";
 import { addView, allPets, deleteFrom, deletePet, ensureSeeded, feedOrderLearned, getPet, loadLabels, putPet, resetAll, viewStats } from "./store.js";
+import { liveListNodes, liveNotice, livePageNodes } from "./live-ui.js";
 import { aboutSection, allTalk, talkSection } from "./talk-ui.js";
 import { ABOUT_SECTIONS, cleanAbout } from "./talk.js";
 import { graduate, ledger as loadLedger, now as demoNow, subs as loadSubs } from "./support.js";
@@ -77,6 +78,7 @@ async function viewFeed() {
     h("section", { class: "hero" },
       h("h1", {}, "Be a fan of a pet who is still waiting."),
       h("p", {}, "Some shelter pets wait months for a home. They are shown first here, so the ones who need fans most are the ones you meet first.")),
+    await liveNotice(),
     h("div", { class: "toolbar" },
       h("div", { class: "chips", role: "group", "aria-label": "Filter by species" }, chip("All", 0), chip("Dogs", 1), chip("Cats", 2)),
       count),
@@ -121,7 +123,7 @@ function roleBar(redraw) {
   const rescuer = document.body.dataset.role === "rescuer";
   return h("p", { class: "role-bar", role: "status" },
     h("span", {}, rescuer
-      ? "Rescuer view: you can post updates, answer questions, edit the story and mark the pet as adopted."
+      ? "Rescuer view: you can post updates, answer questions, edit the story, plan live sessions and mark a pet as adopted."
       : "You are seeing this page as a fan."),
     h("button", { class: "linkish", type: "button", onclick: () => { setRole(rescuer ? "fan" : "rescuer"); redraw(); } },
       rescuer ? "Back to the fan view" : "Switch to the rescuer's view (demo)"));
@@ -227,6 +229,7 @@ async function viewPet(id, created, markRead = true) {
       h("div", { class: "fan-main" },
         h("div", {}, band(pet)),
         h("h1", {}, name),
+        pet.status === "graduated" ? null : await liveNotice(pet.id),
         mark ? h("div", { class: "milestone" },
           h("p", {}, h("strong", {}, mark.inDays > 0 ? `Day ${mark.day} of waiting is in ${mark.inDays} ${mark.inDays === 1 ? "day" : "days"}.` : mark.inDays === 0 ? `Today is day ${mark.day} of waiting.` : `${name} passed day ${mark.day} of waiting this week.`),
             ` Fans mark the day together so it does not go by unnoticed.`),
@@ -459,6 +462,7 @@ function viewAbout() {
         h("li", {}, h("strong", {}, "The rescuer tells the whole story. "), "Next to the automatic introduction, the rescuer writes how the animal came to them, its health and medical history, its character, and what it likes. These are shown as written and are never generated. A part left empty is shown as not written yet. Visitors can ask questions and leave comments; an answered question stays on the page for the next visitor. Fans who have paid are shown with their fan number."),
         h("li", {}, h("strong", {}, "One charge, many small gifts. "), "A card payment costs a percentage plus a fixed amount, so a RM3 treat paid on its own loses about a third to the payment company. A fan can top up a balance once and pay treats and monthly support from it. My support shows the card fees met so far next to what separate charges would have cost. Unused balance can be taken back."),
         h("li", {}, h("strong", {}, "Fans get news back. "), "The rescuer can post short updates with a photo or a video clip. One-off treats have names (a lick treat, playtime with a wand toy); they say what the gift is for, nothing is bought or shipped through the site, and one thank-you update answers everyone who gave since the last one, so a shelter films one clip a week instead of one per payment."),
+        h("li", {}, h("strong", {}, "One live session for many fans. "), "About once a month a rescuer can show several pets in one live session on a channel they already use. This site carries the announcement, the questions fans send in beforehand (with votes, so the host answers the most wanted first) and a recap afterwards. It does not stream, and money is not collected in the stream: support stays on the pets' pages."),
         h("li", {}, h("strong", {}, "Adoption is a graduation. "), "When a pet finds a home, its monthly fans are paused and asked where to move their support. The suggestion favours pets likely to wait longest, then pets most like the one the fan chose (species, age, breed, size, fur, colours), then pets with few fans. On the real adoption data this kept the share of real long-stayers among suggestions at 88% (75% for a random pick) while spreading 100 fans over 84 pets instead of 73. Likeness is a defined measure, not a learned preference.")),
       h("section", {}, h("h2", {}, "Payments are simulated"),
         h("p", {}, "No payment provider is connected and no card details are asked for. Sponsors and the support shown on demo pets are made up. A real deployment would also need to stop a rescuer from paying for their own pet to collect the sponsor match.")),
@@ -490,6 +494,8 @@ async function route() {
     if (path === "/" || path === "") await viewFeed();
     else if (path === "/register") viewRegister();
     else if (path === "/about") viewAbout();
+    else if (path === "/live") setPage("Joint live sessions", "", roleBar(route), ...(await liveListNodes(route)));
+    else if (path.startsWith("/live/")) setPage("Live session", "", roleBar(route), ...(await livePageNodes(decodeURIComponent(path.slice(6)), route)));
     else if (path === "/support") setPage("My support", "support", ...(await supportPageNodes(route)));
     else if (path.startsWith("/pet/")) await viewPet(decodeURIComponent(path.slice(5)), new URLSearchParams(query || "").get("created") === "1");
     else setPage("Not found", "", h("div", { class: "empty" }, h("h1", {}, "Page not found"), h("p", {}, h("a", { href: "#/" }, "Back to all pets"))));
