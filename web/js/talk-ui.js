@@ -34,8 +34,8 @@ export function aboutSection(pet, refresh, onAsk) {
         ? h("p", { class: "about-text" }, about[s.key])
         : h("p", { class: "muted" }, "Not written yet. ",
             h("button", { class: "linkish", type: "button", onclick: () => onAsk(s.ask(name)) }, "Ask the rescuer")))),
-    h("details", { class: "made" }, h("summary", {}, "Write or edit this (rescuer)"),
-      h("div", {}, h("p", { class: "muted" }, "The demo has no login, so anyone trying it can edit."), form)));
+    h("details", { class: "made rescuer-only" }, h("summary", {}, "Write or edit this"),
+      h("div", {}, form)));
 }
 
 // ---------- questions and comments ----------
@@ -52,14 +52,14 @@ export async function talkSection(pet, refresh) {
       h("span", { class: "muted" }, dateText(p.at)),
       p.synthetic ? h("span", { class: "chip-mini" }, "Demo") : null];
   };
-  const remove = (p) => h("button", { class: "linkish", type: "button", onclick: async () => {
-    if (confirm(p.fanId === ME ? "Remove your post?" : "Remove this post? (rescuer)")) { await deleteFrom("talk", p.id); refresh(); }
-  } }, p.fanId === ME ? "Remove" : "Remove (rescuer)");
+  const remove = (p) => h("button", { class: `linkish${p.fanId === ME ? "" : " rescuer-only"}`, type: "button", onclick: async () => {
+    if (confirm(p.fanId === ME ? "Remove your post?" : "Remove this post?")) { await deleteFrom("talk", p.id); refresh(); }
+  } }, "Remove");
 
   const answerBox = (p) => {
     const ta = h("textarea", { maxlength: TALK_LIMITS.answer, rows: 3, "aria-label": "Answer" });
     const err = h("p", { class: "error", role: "alert" });
-    return h("details", { class: "answer-form" }, h("summary", {}, "Answer (rescuer)"),
+    return h("details", { class: "answer-form rescuer-only" }, h("summary", {}, "Answer this question"),
       ta, err,
       h("button", { class: "btn btn-small", type: "button", onclick: async () => {
         const problem = validateAnswer(ta.value);
@@ -88,10 +88,13 @@ export async function talkSection(pet, refresh) {
   const drawKinds = () => kinds.replaceChildren(...[["question", "Ask a question"], ["comment", "Leave a comment"]].map(([k, label]) =>
     h("button", { class: "chip", type: "button", "aria-pressed": String(kind === k), onclick: () => { kind = k; drawKinds(); } }, label)));
   drawKinds();
-  const post = h("button", { class: "btn btn-small", type: "button", onclick: async () => {
+  const post = h("button", { class: "btn btn-small", type: "button", onclick: async (e) => {
+    if (e.currentTarget.disabled) return;
+    e.currentTarget.disabled = true; // a double click must not post twice
+    const button = e.currentTarget;
     const draft = { id: `talk-${crypto.randomUUID().slice(0, 10)}`, petId: pet.id, fanId: ME, kind, text: text.value.trim(), at, answer: null };
     const problem = validatePost(draft, await allTalk());
-    if (problem) { err.textContent = problem; return; }
+    if (problem) { err.textContent = problem; button.disabled = false; return; }
     await putIn("talk", draft);
     refresh();
   } }, "Post");

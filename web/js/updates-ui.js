@@ -77,7 +77,7 @@ function updateNode(u, pet, { onRemove, linkPet = false, isNew = false } = {}) {
     u.kind === "thanks" && u.thanks ? h("p", { class: "muted" }, `Thanks to ${u.thanks.fanIds.length} ${u.thanks.fanIds.length === 1 ? "fan" : "fans"} who gave ${rm(u.thanks.amount)} since ${u.thanks.since ? dateText(u.thanks.since) : "the page opened"}${giftText(u.thanks.gifts) ? ` (${giftText(u.thanks.gifts)})` : ""}.`) : null,
     u.text ? h("p", { class: "update-text" }, u.text) : null,
     mediaNode(u, name),
-    onRemove && !u.synthetic ? h("p", {}, h("button", { class: "linkish", type: "button", onclick: onRemove }, "Remove this update")) : null);
+    onRemove && !u.synthetic ? h("p", {}, h("button", { class: "linkish rescuer-only", type: "button", onclick: onRemove }, "Remove this update")) : null);
 }
 
 /** The "Updates" block on a fan page, with the rescuer's posting form. */
@@ -128,7 +128,7 @@ export async function updatesSection(pet, refresh) {
     mine.length
       ? mine.map((u) => updateNode(u, pet, { onRemove: async () => { if (confirm("Remove this update?")) { await deleteFrom("updates", u.id); refresh(); } } }))
       : h("p", { class: "muted" }, `No updates yet. When the rescuer posts news about ${name}, fans see it here.`),
-    h("details", { class: "made" },
+    h("details", { class: "made rescuer-only" },
       h("summary", {}, owed.payments > 0 ? `Post an update (rescuer) · ${owed.fanIds.length} to thank` : "Post an update (rescuer)"),
       h("div", {},
         h("p", { class: "muted" }, "The demo has no login, so anyone trying it can post. Updates are stored in this browser only."),

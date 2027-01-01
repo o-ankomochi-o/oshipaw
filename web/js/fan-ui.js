@@ -42,7 +42,8 @@ export async function supportPanel(pet, refresh) {
         : h("button", { class: "btn", type: "button", onclick: () => openCheckout(pet, "monthly", refresh) }, `Become a monthly fan of ${name}`),
       h("button", { class: "btn btn-ghost", type: "button", onclick: () => openCheckout(pet, "treat", refresh) }, "Send a one-off treat")),
     h("p", { class: "cheer-row" },
-      h("button", { class: "btn btn-ghost btn-small", type: "button", onclick: async () => {
+      h("button", { class: "btn btn-ghost btn-small", type: "button", onclick: async (e) => {
+        e.currentTarget.disabled = true; // a double click must not count twice
         const r = await S.cheer(pet.id);
         if (r.ok) refresh(); else cheerMsg.textContent = r.reason;
       } }, "Cheer (free)"), cheerMsg),

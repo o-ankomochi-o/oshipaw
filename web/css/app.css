@@ -266,3 +266,26 @@ tbody tr:last-child td { border-bottom: 0; }
 .pay-from .chip:disabled { opacity: .5; cursor: not-allowed; }
 .wallet-row { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
 .wallet-amount { font: 700 1.6rem var(--serif); }
+
+/* usability pass: dialogs on narrow screens, long fan pages, two roles */
+.chips { flex-wrap: wrap; }
+.dialog-body > * { min-width: 0; }
+.amounts { grid-template-columns: minmax(0, 1fr) 110px; }
+.summary p > span:first-child { min-width: 0; }
+dialog.checkout { max-height: calc(100dvh - 2rem); overflow-y: auto; }
+@media (max-width: 480px) {
+  .amounts { grid-template-columns: 1fr; }
+  .amounts input { width: 100%; }
+  .dialog-body { padding: 1.1rem; }
+  .dialog-actions .btn { flex: 1 1 auto; }
+}
+@media (min-width: 801px) {
+  .fan > div:first-child { position: sticky; top: 5.5rem; }
+}
+body:not([data-role="rescuer"]) .rescuer-only { display: none !important; }
+.role-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; border: 1px dashed var(--line); border-radius: 12px; padding: .5rem .8rem; margin: 0 0 1rem; font-size: .9rem; }
+body[data-role="rescuer"] .role-bar { background: var(--calm-tint); border-style: solid; border-color: transparent; }
+.jump { display: flex; flex-wrap: wrap; gap: .4rem; margin: .2rem 0 .9rem; }
+.jump button { border: 0; background: none; padding: .2rem .1rem; font: 500 .9rem var(--sans); color: var(--accent); text-decoration: underline; cursor: pointer; }
+.jump span { color: var(--ink-soft); }
+[data-part] { scroll-margin-top: 5rem; }

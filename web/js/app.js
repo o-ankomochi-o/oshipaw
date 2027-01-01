@@ -110,6 +110,23 @@ function petCard(pet, totals, hasNews = false, goal = null, mark = null) {
 // A waiting-day milestone is this pet's "date": fans mark it together, the way they mark a birthday.
 const markText = (m) => (m.inDays > 0 ? `Day ${m.day} in ${m.inDays} ${m.inDays === 1 ? "day" : "days"}` : m.inDays === 0 ? `Day ${m.day} today` : `Day ${m.day} this week`);
 
+// The demo has no login. A visitor sees the page as a fan would; the rescuer's tools appear only
+// after switching, so the two roles are not mixed on one screen.
+function setRole(role) {
+  document.body.dataset.role = role;
+  try { sessionStorage.setItem("oshipaw-role", role); } catch { /* private mode: keep it for this page only */ }
+}
+try { setRole(sessionStorage.getItem("oshipaw-role") === "rescuer" ? "rescuer" : "fan"); } catch { setRole("fan"); }
+function roleBar(redraw) {
+  const rescuer = document.body.dataset.role === "rescuer";
+  return h("p", { class: "role-bar", role: "status" },
+    h("span", {}, rescuer
+      ? "Rescuer view: you can post updates, answer questions, edit the story and mark the pet as adopted."
+      : "You are seeing this page as a fan."),
+    h("button", { class: "linkish", type: "button", onclick: () => { setRole(rescuer ? "fan" : "rescuer"); redraw(); } },
+      rescuer ? "Back to the fan view" : "Switch to the rescuer's view (demo)"));
+}
+
 // ---------- fan page ----------
 async function viewPet(id, created, markRead = true) {
   const pet = await getPet(id);
@@ -165,7 +182,7 @@ async function viewPet(id, created, markRead = true) {
         h("p", { class: "muted" }, "Learned from 2018 PetFinder.my listings in Malaysia. It orders the feed so likely long-stayers are seen first; inside a group the order is reshuffled every day so the same few pets do not hold the top. It is not a forecast for this pet.")),
       h("section", {}, h("h3", {}, "Introduction"),
         h("p", {}, "Written once, at registration, by fixed sentence templates filled with the profile fields. No language model, and nothing about history, personality or health beyond what the rescuer entered.")),
-      h("section", {}, h("h3", {}, "Rescuer controls"),
+      h("section", { class: "rescuer-only" }, h("h3", {}, "Rescuer controls"),
         h("p", { class: "muted" }, "The demo has no login, so these are open to anyone trying it."),
         h("p", { class: "controls" },
           pet.status === "graduated" ? null : h("button", { class: "btn btn-ghost btn-small", type: "button", onclick: async () => {
@@ -198,6 +215,7 @@ async function viewPet(id, created, markRead = true) {
 
   setPage(name, "",
     h("a", { class: "back", href: "#/" }, "← All pets"),
+    roleBar(() => viewPet(id, false, false)),
     created ? h("p", { class: "banner", role: "status" }, `The fan page for ${name} is ready. It is stored in this browser only (demo mode).`) : null,
     pet.status === "graduated" ? h("p", { class: "banner banner-party", role: "status" }, `${name} found a home. Thank you to everyone who was a fan.`) : null,
     h("article", { class: "fan", style: created ? "margin-top:1rem" : "" },
@@ -214,13 +232,16 @@ async function viewPet(id, created, markRead = true) {
             ` Fans mark the day together so it does not go by unnoticed.`),
           h("button", { class: "btn btn-small", type: "button", onclick: () => openCheckout(pet, "treat", () => viewPet(id, false)) }, `Send a treat for day ${mark.day}`)) : null,
         h("ul", { class: "facts" }, facts.map((x) => h("li", {}, x))),
+        h("nav", { class: "jump", "aria-label": "On this page" }, h("span", {}, "On this page:"),
+          [["support", "Support"], ["story", "Their story"], ["updates", "Updates"], ["talk", "Questions"]].map(([part, label]) =>
+            h("button", { type: "button", onclick: () => document.querySelector(`[data-part="${part}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }) }, label))),
         h("div", { class: "intro" }, pet.bio.text,
           h("p", { class: "intro-note" }, "Auto-generated from the profile fields. No details were invented.")),
         pet.note ? h("p", { class: "note" }, h("strong", {}, "From the rescuer"), pet.note) : null,
-        aboutNode,
-        panel,
-        updates,
-        talk.node,
+        h("div", { "data-part": "support" }, panel),
+        h("div", { "data-part": "story" }, aboutNode),
+        h("div", { "data-part": "updates" }, updates),
+        h("div", { "data-part": "talk" }, talk.node),
         alikeSection,
         made)));
 }
