@@ -260,3 +260,9 @@ tbody tr:last-child td { border-bottom: 0; }
 .answer-form textarea { margin: .4rem 0; }
 .talk-form-row { display: flex; align-items: center; gap: .8rem; }
 .talk-section h3, .about + .cta h3 { font-size: 1rem; margin: .9rem 0 .3rem; }
+
+/* prepaid balance */
+.pay-from { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .6rem 0 .2rem; }
+.pay-from .chip:disabled { opacity: .5; cursor: not-allowed; }
+.wallet-row { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
+.wallet-amount { font: 700 1.6rem var(--serif); }

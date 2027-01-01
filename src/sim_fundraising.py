@@ -36,7 +36,14 @@ POLICY_TEXT = {
     "wait_mix": "Predicted wait band, then photo score + daily shuffle noise (the demo's feed after M4)",
     "wait_rotate": "Predicted wait band, shuffled daily inside a band",
     "oracle_rotate": "True wait class, shuffled daily (upper bound, not achievable)",
+    # Learning policies, compared in src/sim_bandit.py. They are not in POLICIES, so the main grid is unchanged.
+    "wait_ucb": "Predicted wait band, then a learned support rate (upper confidence bound)",
+    "wait_ucb_photo": "Predicted wait band, then a learned support rate that starts from the photo score",
+    "wait_ucb_goal": "Same, and pets whose 30-day care goal is covered go to the back of their band",
+    "wait_mix_goal": "The demo's feed after M4, and covered pets go to the back of their band",
+    "wait_appeal": "Predicted wait band, then true appeal (upper bound for learning, not achievable)",
 }
+LEARNING = {"wait_ucb", "wait_ucb_photo", "wait_ucb_goal", "wait_mix_goal", "wait_appeal"}
 
 
 @dataclass(frozen=True)
@@ -58,6 +65,12 @@ class Cfg:
     burn_in: int = 200
     eval_days: int = 365
     seed: int = 0
+    # learning policies only (src/sim_bandit.py)
+    prior_views: float = 200.0    # weight of the starting guess, in views
+    ucb_z: float = 1.0            # how many posterior sds of optimism
+    photo_coef: float = 0.15      # starting guess: log support rate rises this much per sd of photo score
+    goal_cat: float = 60.0        # assumed 30-day care cost, RM (web/js/goals.js)
+    goal_dog: float = 90.0
 
 
 ASSUMPTIONS = [
@@ -119,6 +132,15 @@ def simulate(cfg: Cfg, pets: dict) -> dict:
     ns = 0
     sub_days = 0  # active pledge-days in the window
     transfers = 0
+
+    learn = cfg.policy in LEARNING
+    if learn:
+        n_views = np.zeros(n)     # views and supports each pet has had so far: what a live site would log
+        n_sup = np.zeros(n)
+        recent = np.zeros(n)      # fan money in the last 30 days
+        day_money = []            # (pets, amounts) per day, to roll the 30-day window
+        goal = np.where(typ == 2, cfg.goal_cat, cfg.goal_dog)
+        seen_views = seen_sup = 0.0
 
     by_leave = [[] for _ in range(days + 1)]
     for i in np.flatnonzero(leave <= days):
@@ -182,6 +204,21 @@ def simulate(cfg: Cfg, pets: dict) -> dict:
             order = np.lexsort((tie, -band[act]))
         elif p == "oracle_rotate":
             order = np.lexsort((tie, -speed[act]))
+        elif p == "wait_appeal":
+            order = np.lexsort((-appeal[act], -band[act]))
+        elif learn:
+            if p == "wait_mix_goal":
+                key = photo[act] + cfg.jitter * rng.standard_normal(act.size)
+            else:
+                # Beta posterior of each pet's support rate; rank by mean + z sd (no randomness needed).
+                m0 = (seen_sup + 1.0) / (seen_views + 100.0)  # site-wide rate so far
+                if p != "wait_ucb":
+                    m0 = m0 * np.exp(cfg.photo_coef * photo[act])
+                a = np.minimum(m0, 0.5) * cfg.prior_views + n_sup[act]
+                b = (1 - np.minimum(m0, 0.5)) * cfg.prior_views + (n_views[act] - n_sup[act])
+                key = a / (a + b) + cfg.ucb_z * np.sqrt(a * b / ((a + b) ** 2 * (a + b + 1)))
+            covered = (recent[act] >= goal[act]) if p in ("wait_ucb_goal", "wait_mix_goal") else np.zeros(act.size, bool)
+            order = np.lexsort((tie, -key, covered, -band[act]))
         else:
             raise ValueError(p)
         w = np.arange(1, act.size + 1, dtype=float) ** -cfg.gamma
@@ -190,12 +227,25 @@ def simulate(cfg: Cfg, pets: dict) -> dict:
         views = rng.poisson(cfg.views * w)
         k = rng.binomial(views, np.minimum(1.0, cfg.base_conv * appeal[ranked]))
         tot = int(k.sum())
+        if learn:
+            n_views[ranked] += views
+            n_sup[ranked] += k
+            seen_views += float(views.sum())
+            seen_sup += float(k.sum())
+            if len(day_money) >= 30:
+                old_who, old_amt = day_money.pop(0)
+                np.subtract.at(recent, old_who, old_amt)
+            if not tot:
+                day_money.append((np.zeros(0, np.int64), np.zeros(0)))
         if not tot:
             continue
         who = np.repeat(ranked, k)
         is_sub = rng.random(tot) < cfg.monthly_share
         amt_i = rng.choice(3, tot, p=AMOUNT_P)
         amt = np.where(is_sub, AMOUNTS_SUB[amt_i], AMOUNTS_TIP[amt_i])
+        if learn:
+            np.add.at(recent, who, amt)
+            day_money.append((who, amt))
         if ev:
             np.add.at(money, who, amt)
             tips_total += float(amt[~is_sub].sum())

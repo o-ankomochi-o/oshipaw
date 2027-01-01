@@ -17,6 +17,7 @@ repository or the demo. This page lists every synthetic item, how it is generate
 | Demo fans, payments, cheers | `seedSupportHistory` in `web/js/store.js` | Fixed arithmetic pattern over the pet index (0-4 fans per pet, amounts RM3/5/10) | None. Sponsor matches come from the real matching rule |
 | Demo rescuer accounts | `SEED_ABOUT` in `web/js/demo-content.js` | For each of the 12 invented pets: how it came to the rescuer, health history, character, likes. Written by hand for this prototype, consistent with the profile fields; some parts left empty on purpose. Shown with a "Demo" note | None |
 | Demo questions and comments | `SEED_TALK` in `web/js/demo-content.js` | Eight short posts from invented visitors and fans, five with an invented rescuer answer, flagged `synthetic: true` and shown with a "Demo" label | None |
+| Demo page views | `DEMO_VIEWS` in `web/js/store.js` | Each demo pet starts with 60 views, a made-up figure, so that its seeded support can be read as a rate by the learned feed order. Views of pages opened in the browser are added to it | None |
 | Demo rescuer updates | `SEED_UPDATES` in `web/js/store.js` | Five short texts written by hand for this prototype (no photos or videos), flagged `synthetic: true` and shown with a "Demo" label | None |
 | Demo sponsors | `SPONSORS` in `web/js/matching.js` | Two invented companies with invented budgets and rules | None |
 | Fan-page text | `web/js/bio.js` | Fixed sentence templates filled from the form fields; no language model | The fields the rescuer entered |

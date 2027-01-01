@@ -5,7 +5,7 @@ import { goalMeter, openCheckout, supportPageNodes, supportPanel } from "./fan-u
 import { goalProgress, milestone, waitingDays } from "./goals.js";
 import { dayKey, petTotals, recommendNext } from "./matching.js";
 import { photoTensorData, predictWait, scorePhotoData, warmUp } from "./models.js";
-import { allPets, deleteFrom, deletePet, ensureSeeded, feedOrder, getPet, loadLabels, putPet, resetAll } from "./store.js";
+import { addView, allPets, deleteFrom, deletePet, ensureSeeded, feedOrderLearned, getPet, loadLabels, putPet, resetAll, viewStats } from "./store.js";
 import { aboutSection, allTalk, talkSection } from "./talk-ui.js";
 import { ABOUT_SECTIONS, cleanAbout } from "./talk.js";
 import { graduate, ledger as loadLedger, now as demoNow, subs as loadSubs } from "./support.js";
@@ -48,7 +48,10 @@ async function viewFeed() {
   const [everyone, entries, unseen] = await Promise.all([allPets(), loadLedger(), myUnseen()]);
   const fresh = new Set(unseen.map((u) => u.petId));
   const at = await demoNow();
-  const pets = feedOrder(everyone, dayKey(at));
+  // Wait group first; inside a group, the learned support rate, with covered pets at the back (web/js/feed.js).
+  const waiting = everyone.filter((p) => p.status !== "graduated");
+  const covered = new Set(waiting.filter((p) => goalProgress(p, entries, at).covered).map((p) => p.id));
+  const pets = feedOrderLearned(everyone, await viewStats(waiting, entries), covered);
   const graduates = everyone.filter((p) => p.status === "graduated").sort((a, b) => b.graduatedAt - a.graduatedAt);
   const card = (pet) => petCard(pet, petTotals(pet.id, entries), fresh.has(pet.id), pet.status === "graduated" ? null : goalProgress(pet, entries, at), milestone(pet, at));
   const grid = h("div", { class: "grid" });
@@ -179,7 +182,7 @@ async function viewPet(id, created, markRead = true) {
   const panel = await supportPanel(pet, () => viewPet(id, false));
   // After the rescuer posts, the page redraws without marking the news as read, so the demo can show how it reaches a fan.
   const updates = await updatesSection(pet, () => viewPet(id, false, false).then(refreshNavCount));
-  if (markRead) await markSeen(pet.id);
+  if (markRead) { await markSeen(pet.id); await addView(pet.id); }
   const talk = await talkSection(pet, () => viewPet(id, false, false));
   const aboutNode = aboutSection(pet, () => viewPet(id, false, false), talk.ask);
 
@@ -429,10 +432,11 @@ function viewAbout() {
       h("ol", { class: "steps" },
         h("li", {}, h("strong", {}, "A rescuer registers a pet. "), "Photos and a few basic fields. Nothing is uploaded: both models run in the browser."),
         h("li", {}, h("strong", {}, "The fan page builds itself. "), "A photo model picks the cover, a wait-time model estimates how long the pet may wait, and templates write a first-person introduction from the entered facts."),
-        h("li", {}, h("strong", {}, "The feed puts long-stayers first. "), "Pets are grouped by expected wait. Inside a group, the more appealing cover comes first."),
+        h("li", {}, h("strong", {}, "The feed puts long-stayers first, then learns. "), "Pets are grouped by expected wait. Inside a group the order follows how readily visitors support a pet once they open its page, learned from views and completed payments, starting from the photo score and giving little-seen pets the benefit of the doubt. A pet whose 30 days of care are covered moves to the back of its group. In our simulation this raised fan money by about a third over a shuffled order, at the cost of more of it going to a few pets (the top 1% took 41% instead of 32%)."),
         h("li", {}, h("strong", {}, "Fans back a pet. "), "A small monthly amount or a one-off treat. Sponsors add money to completed payments only, with monthly limits per fan, per pet, and per fan for each pet. Free cheers and accounts that cannot pay unlock nothing. In our simulation these limits reduce, but do not remove, what a rescuer could take by paying their own pets from several accounts; a real service would also need to check that payer and recipient are different people."),
         h("li", {}, h("strong", {}, "Every pet has a small goal. "), "Each page shows how much of 30 days of care the last 30 days of support covered. People give more readily when a goal looks reachable, so the goal is one pet's month, not a large campaign total. When a pet is covered, its page points to a likely long-stayer who is not. The care cost is an assumed figure in this demo. Waiting-day milestones (day 30, 100, 200, 365) are shown a week ahead so fans can mark the day. A fan's first completed payment for a pet gives a fan number that never changes; free cheers earn none."),
         h("li", {}, h("strong", {}, "The rescuer tells the whole story. "), "Next to the automatic introduction, the rescuer writes how the animal came to them, its health and medical history, its character, and what it likes. These are shown as written and are never generated. A part left empty is shown as not written yet. Visitors can ask questions and leave comments; an answered question stays on the page for the next visitor. Fans who have paid are shown with their fan number."),
+        h("li", {}, h("strong", {}, "One charge, many small gifts. "), "A card payment costs a percentage plus a fixed amount, so a RM3 treat paid on its own loses about a third to the payment company. A fan can top up a balance once and pay treats and monthly support from it. My support shows the card fees met so far next to what separate charges would have cost. Unused balance can be taken back."),
         h("li", {}, h("strong", {}, "Fans get news back. "), "The rescuer can post short updates with a photo or a video clip. One-off treats have names (a lick treat, playtime with a wand toy); they say what the gift is for, nothing is bought or shipped through the site, and one thank-you update answers everyone who gave since the last one, so a shelter films one clip a week instead of one per payment."),
         h("li", {}, h("strong", {}, "Adoption is a graduation. "), "When a pet finds a home, its monthly fans are paused and asked where to move their support. The suggestion favours pets likely to wait longest, then pets most like the one the fan chose (species, age, breed, size, fur, colours), then pets with few fans. On the real adoption data this kept the share of real long-stayers among suggestions at 88% (75% for a random pick) while spreading 100 fans over 84 pets instead of 73. Likeness is a defined measure, not a learned preference.")),
       h("section", {}, h("h2", {}, "Payments are simulated"),

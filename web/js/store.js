@@ -172,4 +172,19 @@ export const deleteFrom = (store, id) => tx(store, "readwrite", (s) => s.delete(
 export const getMeta = (key) => tx("meta", "readonly", (s) => s.get(key));
 export const setMeta = (key, value) => tx("meta", "readwrite", (s) => s.put(value, key));
 
-export { feedOrder } from "./feed.js";
+export { feedOrder, feedOrderLearned } from "./feed.js";
+
+// Views of each fan page: the log the learned feed order reads. Demo pets start with a made-up
+// 60 views each so their seeded support has something to be a rate of (docs/SYNTHETIC_DATA.md).
+export const DEMO_VIEWS = 60;
+export async function addView(petId) {
+  const views = (await getMeta("views")) || {};
+  views[petId] = (views[petId] || 0) + 1;
+  await setMeta("views", views);
+}
+export async function viewStats(pets, ledger) {
+  const views = (await getMeta("views")) || {};
+  const supports = new Map();
+  for (const e of ledger) if (e.kind === "payment" && e.status === "paid") supports.set(e.petId, (supports.get(e.petId) || 0) + 1);
+  return new Map(pets.map((p) => [p.id, { views: (views[p.id] || 0) + (p.source === "demo" ? DEMO_VIEWS : 0), supports: supports.get(p.id) || 0 }]));
+}

@@ -8,6 +8,7 @@ import { allPets, getPet } from "./store.js";
 import * as S from "./support.js";
 import { giftsFor } from "./updates.js";
 import { newsSection } from "./updates-ui.js";
+import { TOPUP, balance, cardFee, feeSummary, topUpComparison, validateTopUp } from "./wallet.js";
 
 const PRESETS = { monthly: [5, 10, 20], treat: [3, 5, 10] };
 
@@ -113,6 +114,7 @@ export function openCheckout(pet, startMode, onDone) {
   const setMode = (m) => { mode = m; gift = m === "treat" ? gifts[1] : null; amount = gift ? gift.amount : PRESETS[m][1]; };
   setMode(startMode);
   let changed = false;
+  let source = null; // "balance" or "card"; chosen for the fan the first time the form is drawn
   const body = h("div", { class: "dialog-body" });
   const dialog = h("dialog", { class: "checkout", "aria-label": `Support ${name}` }, body);
   const openedOn = location.hash;
@@ -137,14 +139,29 @@ export function openCheckout(pet, startMode, onDone) {
     const decline = h("input", { type: "checkbox" });
     const payBtn = h("button", { class: "btn", type: "button" });
     const chips = h("div", { class: "chips" });
+    const bal = await S.myBalance();
+    if (source === null) source = bal >= amount ? "balance" : "card";
+    const sources = h("div", { class: "chips", role: "group", "aria-label": "Pay from" });
+    const feeNote = h("p", { class: "muted" });
 
     async function update() {
       chips.replaceChildren(...(mode === "treat"
         ? gifts.map((g) => h("button", { class: "chip", type: "button", "aria-pressed": String(gift === g), onclick: () => { gift = g; amount = g.amount; custom.value = ""; update(); } }, `${g.label} · ${rm(g.amount)}`))
         : PRESETS[mode].map((a) => h("button", { class: "chip", type: "button", "aria-pressed": String(a === amount && custom.value === ""), onclick: () => { amount = a; custom.value = ""; update(); } }, rm(a)))));
       const problem = validateAmount(amount);
+      if (source === "balance" && bal < amount) source = "card";
+      sources.replaceChildren(
+        h("button", { class: "chip", type: "button", disabled: bal < amount, "aria-pressed": String(source === "balance"), onclick: () => { source = "balance"; update(); } }, `Balance · ${rm(bal)}`),
+        h("button", { class: "chip", type: "button", "aria-pressed": String(source === "card"), onclick: () => { source = "card"; update(); } }, "Card"),
+        h("button", { class: "linkish", type: "button", onclick: () => { dialog.close(); openTopUp(() => openCheckout(pet, mode, onDone)); } }, bal > 0 ? "Top up" : "Add a balance"));
+      if (!problem) {
+        const fee = cardFee(amount, mode === "monthly");
+        feeNote.textContent = source === "balance"
+          ? "No card fee on this gift: the fee was paid once, when you topped up."
+          : `Card fee on this payment: about ${rm(fee)} (${Math.round((100 * fee) / amount)}% of it), kept by the payment company. Paying from a balance avoids a fee on every small gift.`;
+      } else feeNote.textContent = "";
       payBtn.disabled = Boolean(problem);
-      payBtn.textContent = problem ? "Pay (simulated)" : `Pay ${rm(amount)}${mode === "monthly" ? " a month" : ""} (simulated)`;
+      payBtn.textContent = problem ? "Pay (simulated)" : `Pay ${rm(amount)}${mode === "monthly" ? " a month" : ""}${source === "balance" ? " from balance" : ""} (simulated)`;
       if (problem) { summary.replaceChildren(h("p", { class: "muted" }, problem)); return; }
       const m = await S.previewMatch(pet, amount);
       summary.replaceChildren(...[
@@ -166,7 +183,7 @@ export function openCheckout(pet, startMode, onDone) {
       payBtn.textContent = "Processing (simulated)…";
       await new Promise((r) => setTimeout(r, 500));
       try {
-        const res = await S.pay({ petId: pet.id, amount, mode, simulateDecline: decline.checked, gift: gift?.id ?? null });
+        const res = await S.pay({ petId: pet.id, amount, mode, simulateDecline: decline.checked, gift: gift?.id ?? null, source });
         changed = true;
         await drawResult(res);
       } catch (e) { drawForm(e.message); }
@@ -178,6 +195,8 @@ export function openCheckout(pet, startMode, onDone) {
       h("div", { class: "amounts" }, chips, custom),
       mode === "treat" ? h("p", { class: "muted" }, "A treat names what your gift is for. Nothing is bought or shipped through this site: the rescuer decides how the money is best used, and can thank everyone who gave with one photo or video update.") : "",
       summary,
+      h("div", { class: "pay-from" }, h("span", { class: "muted" }, "Pay from"), sources),
+      feeNote,
       h("p", { class: "sim-note" }, "Simulated checkout. No real money moves and no card details are asked for."),
       h("label", { class: "check" }, decline, "Test option: make this payment fail"),
       error,
@@ -210,6 +229,64 @@ export function openCheckout(pet, startMode, onDone) {
   drawForm().then(() => dialog.showModal());
 }
 
+// ---------- prepaid balance: one card charge for many small gifts ----------
+export function openTopUp(onDone) {
+  let amount = TOPUP.presets[1];
+  let changed = false;
+  const body = h("div", { class: "dialog-body" });
+  const dialog = h("dialog", { class: "checkout", "aria-label": "Top up your balance" }, body);
+  dialog.addEventListener("close", () => { dialog.remove(); if (changed) onDone?.(); });
+  dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+
+  function draw(message) {
+    const chips = h("div", { class: "chips" });
+    const custom = h("input", { type: "number", min: TOPUP.min, max: TOPUP.max, step: 1, inputmode: "decimal", "aria-label": "Other amount in RM", placeholder: "Other" });
+    const note = h("div", { class: "summary", "aria-live": "polite" });
+    const decline = h("input", { type: "checkbox" });
+    const btn = h("button", { class: "btn", type: "button" });
+    const update = () => {
+      chips.replaceChildren(...TOPUP.presets.map((a) => h("button", { class: "chip", type: "button", "aria-pressed": String(a === amount && custom.value === ""), onclick: () => { amount = a; custom.value = ""; update(); } }, rm(a))));
+      const problem = validateTopUp(amount);
+      btn.disabled = Boolean(problem);
+      btn.textContent = problem ? "Top up (simulated)" : `Top up ${rm(amount)} (simulated)`;
+      if (problem) { note.replaceChildren(h("p", { class: "muted" }, problem)); return; }
+      const c = topUpComparison(amount);
+      note.replaceChildren(
+        h("p", {}, h("span", {}, "Card fee on this one charge"), h("strong", {}, `about ${rm(c.once)} (${Math.round((100 * c.once) / amount)}%)`)),
+        h("p", {}, h("span", {}, `The same money as ${c.treats} separate RM5 treats`), h("strong", {}, `about ${rm(c.separately)} (${Math.round((100 * c.separately) / (c.treats * 5))}%)`)),
+        h("p", { class: "muted" }, "The fee is what a payment company keeps: a percentage plus a fixed amount per charge. Fewer charges leave more for the pets."));
+    };
+    custom.addEventListener("input", () => { amount = custom.value === "" ? TOPUP.presets[1] : Number(custom.value); update(); });
+    btn.addEventListener("click", async () => {
+      btn.disabled = true; btn.textContent = "Processing (simulated)…";
+      await new Promise((r) => setTimeout(r, 500));
+      try {
+        const entry = await S.topUp(amount, decline.checked);
+        if (entry.status !== "paid") { draw("Declined (simulated). You were not charged."); return; }
+        changed = true;
+        body.replaceChildren(
+          h("h2", {}, `${rm(amount)} added to your balance.`),
+          h("p", {}, `Your balance is now ${rm(await S.myBalance())}. Treats and monthly support can be paid from it.`),
+          h("p", { class: "sim-note" }, `Simulated payment reference ${entry.id}.`),
+          h("div", { class: "dialog-actions" }, h("button", { class: "btn", type: "button", onclick: () => dialog.close() }, "Done")));
+      } catch (e) { draw(e.message); }
+    });
+    body.replaceChildren(
+      h("h2", {}, "Top up your balance"),
+      h("p", { class: "muted" }, "Pay once, then give small treats without a card fee each time."),
+      h("div", { class: "amounts" }, chips, custom),
+      note,
+      h("p", { class: "sim-note" }, "Simulated. No real money moves and no card details are asked for. You can take unused balance back at any time. A real service would need the right licence to hold balances."),
+      h("label", { class: "check" }, decline, "Test option: make this payment fail"),
+      h("p", { class: "error", role: "alert" }, message || ""),
+      h("div", { class: "dialog-actions" }, h("button", { class: "btn btn-ghost", type: "button", onclick: () => dialog.close() }, "Cancel"), btn));
+    update();
+  }
+  document.body.append(dialog);
+  draw();
+  dialog.showModal();
+}
+
 // ---------- "My support" page ----------
 export async function supportPageNodes(refresh) {
   const [ledger, subs, pets] = await Promise.all([S.ledger(), S.subs(), allPets()]);
@@ -224,6 +301,9 @@ export async function supportPageNodes(refresh) {
   const active = subs.filter((s) => s.fanId === S.ME && s.status === "active");
   const waiting = subs.filter((s) => s.fanId === S.ME && s.status === "awaiting-choice");
   const cards = fanCards(S.ME, ledger).filter((c) => byId.has(c.petId));
+  const bal = balance(S.ME, ledger);
+  const fees = feeSummary(S.ME, ledger);
+  const short = active.filter((s) => s.source === "balance" && s.amount > bal);
   const clockMsg = h("p", { class: "muted", role: "status" });
 
   return [
@@ -232,6 +312,14 @@ export async function supportPageNodes(refresh) {
     h("div", { class: "prose wide" },
       h("dl", { class: "stats" }, stat(rm(given), "you gave"), stat(rm(unlocked), "sponsors added because of you"), stat(new Set(paid.map((e) => e.petId)).size, "pets supported"),
         stat(`about ${fanImpact(S.ME, ledger, pets).days}`, "days of care, with sponsors")),
+      h("section", { class: "wallet" }, h("h2", {}, "Balance"),
+        h("p", { class: "wallet-row" }, h("strong", { class: "wallet-amount" }, rm(bal)),
+          h("button", { class: "btn btn-small", type: "button", onclick: () => openTopUp(refresh) }, "Top up"),
+          bal > 0 ? h("button", { class: "linkish", type: "button", onclick: async () => { if (confirm(`Return your unused ${rm(bal)}? (simulated)`)) { await S.returnBalance(); refresh(); } } }, "Return unused balance") : null),
+        short.length ? h("p", { class: "banner banner-warn", role: "status" }, `Your balance does not cover next month's ${short.map((s) => rm(s.amount)).join(" and ")} of monthly support. Top up before then; nothing is charged to a card without you.`) : null,
+        fees.given > 0 ? h("p", { class: "muted" }, `Card fees on your support so far: about ${rm(fees.actual)}. `,
+          fees.separate > fees.actual ? `Paying each gift by card would have cost about ${rm(fees.separate)}.` : fees.separate === fees.actual ? "Each gift was paid by card on its own; a balance would cut this." : "")
+          : h("p", { class: "muted" }, "Pay once and give small treats from the balance, so a card fee is not taken from each one.")),
       cards.length ? h("section", {}, h("h2", {}, "Your fan cards"),
         h("p", { class: "muted" }, "A fan number is given at your first completed payment for a pet and never changes, also after the pet is adopted."),
         h("ul", { class: "rows" }, cards.map((c) => h("li", { class: "fan-card" },
@@ -249,7 +337,8 @@ export async function supportPageNodes(refresh) {
           const billed = await S.simulateNextMonth();
           const add = billed.reduce((s, b) => s + b.match.amount, 0);
           await refresh();
-          document.querySelector("[data-clock]")?.replaceChildren(`Moved the demo clock forward one month: ${billed.length} monthly payment${billed.length === 1 ? "" : "s"} taken, sponsors added ${rm(add)}.`);
+          const taken = billed.filter((b) => b.payment.status === "paid").length;
+          document.querySelector("[data-clock]")?.replaceChildren(`Moved the demo clock forward one month: ${taken} monthly payment${taken === 1 ? "" : "s"} taken${billed.length > taken ? `, ${billed.length - taken} not taken because the balance was too low` : ""}, sponsors added ${rm(add)}.`);
         } }, "Demo: simulate next month")),
         h("p", { class: "muted", role: "status", "data-clock": true }, "Moves the demo clock forward 30 days and takes each active monthly payment once."), clockMsg),
       h("section", {}, h("h2", {}, "History"),
@@ -259,7 +348,7 @@ export async function supportPageNodes(refresh) {
               h("tbody", {}, myPayments.map((e) => {
                 const m = matchFor(e.id);
                 return h("tr", {}, h("td", {}, dateText(e.at)), h("td", {}, link(e.petId)), h("td", {}, e.mode === "monthly" ? "Monthly" : "Treat"),
-                  h("td", {}, rm(e.amount)), h("td", {}, m ? rm(m.amount) : "none"), h("td", {}, e.status === "paid" ? "Paid (simulated)" : "Declined (simulated)"));
+                  h("td", {}, rm(e.amount)), h("td", {}, m ? rm(m.amount) : "none"), h("td", {}, e.status === "paid" ? (e.source === "balance" ? "Paid from balance" : "Paid by card (simulated)") : e.failReason === "balance" ? "Not taken: balance too low" : "Declined (simulated)"));
               }))))
           : h("p", { class: "muted" }, "No payments yet.")),
       h("section", {}, h("h2", {}, "Sponsors"),
