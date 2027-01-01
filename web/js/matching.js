@@ -1,6 +1,8 @@
 // Pure rules for sponsor matching and for recommending the next pet after a graduation.
 // No DOM, no storage: unit-tested with `node --test web/dev/matching.test.mjs`.
 
+import { alikeReasons, similarity } from "./similar.js";
+
 // Synthetic sponsors for the demo. No real companies, no real money.
 export const SPONSORS = [
   { id: "sp-longwait", name: "Kibble & Co. (demo sponsor)", rate: 1.0, bands: ["longest"], perPaymentCap: 10, perFanPetMonthlyCap: 20, perPetMonthlyCap: 100, perFanMonthlyCap: 40, pool: 500,
@@ -80,9 +82,13 @@ const BAND_RANK = { longest: 2, longer: 1, shorter: 0 };
 
 /**
  * Who should a fan's monthly support move to when their pet is adopted?
- * Heuristic, not a trained model: long expected wait first, then similarity to the pet
- * the fan chose (species, age), then pets that have fewer monthly fans so far.
+ * Long expected wait first (the wait-time model's groups), then how alike the pet is to the one
+ * the fan chose (web/js/similar.js), then pets that have fewer monthly fans so far.
+ * The weights were compared offline on the real adoption table (reports/recommend): against the
+ * earlier species-and-age rule this keeps the share of real long-stayers and spreads fans over more pets.
+ * Whether fans accept the suggestion is not known.
  */
+export const RECOMMEND = { band: 2, similar: 1.5, fans: 0.3 };
 export function recommendNext(graduated, pets, subs) {
   const activeByPet = new Map();
   for (const s of subs) if (s.status === "active") activeByPet.set(s.petId, (activeByPet.get(s.petId) || 0) + 1);
@@ -90,15 +96,16 @@ export function recommendNext(graduated, pets, subs) {
     .filter((p) => p.id !== graduated.id && p.status !== "graduated")
     .map((p) => {
       const sameSpecies = p.fields.Type === graduated.fields.Type;
-      const ageGap = Math.abs(Math.log1p(p.fields.Age) - Math.log1p(graduated.fields.Age));
+      const alike = similarity(graduated.fields, p.fields);
       const fans = activeByPet.get(p.id) || 0;
-      const score = 2 * BAND_RANK[p.wait.band] + (sameSpecies ? 1 : 0) + 0.5 * Math.max(0, 1 - ageGap / 2) - 0.3 * Math.log1p(fans);
+      const score = RECOMMEND.band * BAND_RANK[p.wait.band] + RECOMMEND.similar * alike - RECOMMEND.fans * Math.log1p(fans);
       const reasons = [];
       if (p.wait.band === "longest") reasons.push("likely to wait longest");
       else if (p.wait.band === "longer") reasons.push("may wait a while");
       if (sameSpecies) reasons.push(`also a ${p.fields.Type === 1 ? "dog" : "cat"}`);
+      if (sameSpecies) reasons.push(...alikeReasons(graduated.fields, p.fields).slice(0, 1));
       if (fans === 0) reasons.push("no monthly fans yet");
-      return { pet: p, score, reasons };
+      return { pet: p, score, alike, reasons };
     })
     .sort((a, b) => b.score - a.score || b.pet.wait.expectedSpeed - a.pet.wait.expectedSpeed);
 }
