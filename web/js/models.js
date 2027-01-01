@@ -134,10 +134,21 @@ export function photoTensorData(source) {
   return out;
 }
 
-export async function scorePhotoData(float32chw) {
+// Below this share of probability on the dog and cat classes, no dog or cat is recognised in the
+// picture. Chosen from reports/photo_appeal/animal_check.md: drawn images, charts and screenshots
+// stayed under 0.08, and about 98% of real pet photos were above it.
+export const ANIMAL_MIN = 0.15;
+
+/** score: appeal, 1-100. animal: probability mass on dog + cat classes (null if the model file is an older one). */
+export async function scorePhotoFull(float32chw) {
   const [ort, session] = await Promise.all([loadOrt(), photoSession()]);
   const out = await session.run({ image: new ort.Tensor("float32", float32chw, [1, 3, PHOTO_SIZE, PHOTO_SIZE]) });
-  return out.score.data[0];
+  const a = out.animal?.data;
+  return { score: out.score.data[0], dog: a ? a[0] : null, cat: a ? a[1] : null, animal: a ? a[0] + a[1] : null };
+}
+
+export async function scorePhotoData(float32chw) {
+  return (await scorePhotoFull(float32chw)).score;
 }
 
 export async function scorePhoto(source) {

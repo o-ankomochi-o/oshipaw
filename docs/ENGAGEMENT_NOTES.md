@@ -15,6 +15,7 @@ measured or simulated.** The fundraising simulation in `reports/simulation` does
 | The rescuer's account | Registration form, fan page | Four free-text parts (how the animal came to them, health history, character, likes), shown as written, never generated; an empty part is shown as not written, with a button to ask |
 | Questions and comments | Fan page | Up to 300 characters, three posts a day per page; the rescuer answers and can remove; answered questions stay on the page; paying fans are shown with their fan number |
 | Joint live sessions | Feed, fan page, `#/live` | An announcement with date and pets, questions sent beforehand with one vote a person, and a recap with the support given in the two hours from the start. The site does not stream and takes no money in the stream |
+| Best moments of a clip | Update form, registration | Twelve frames at even steps, scored in the browser by the photo model; the top three that are not empty, with blurred frames marked down and picks kept apart in time. One optional line about how much moved, from frame-to-frame change. No upload, no outside service |
 | Fan number and "fan since" | Fan page, thank-you screen, My support | Order of first completed payment for that pet; kept after adoption; cheers and declined payments earn none |
 
 The code is in `web/js/goals.js`, `web/js/fans.js` and `web/js/talk.js`, each with a test file of the same name in `web/dev/`.
@@ -57,6 +58,8 @@ days of care is a cheap way to make impact concrete.
 estimated cost per animal.
 
 ## Assumptions and limits
+
+- **The clip picker has only been tried on a made-up clip** (demo cat photos moved around a canvas, with a still part, a swaying part, an empty part, a shaking part and a blurred part). It read 12 frames in under two seconds, never picked the empty or blurred frames, and called the clip lively. Its first top pick was a frame with the cat half out of the picture. An "animal in view" check was added for that (`reports/photo_appeal/animal_check.md`): it removes every frame with two thirds of the animal outside and about two thirds of those with half outside, so some half-visible frames still get through, and the rescuer makes the final choice. A scene cut also counts as movement. It has not been tried on real footage.
 
 - **The care costs are made up for the demo**: RM60 a month for a cat, RM70 to RM130 for a dog by
   size, 60% more for each extra animal in a group (up to five), RM30 more with an injury. A real

@@ -16,5 +16,12 @@
   "alpha": 10000.0,
   "training_rows": 9912
  },
- "validation": "see reports/photo_appeal/report.md, row '4 ridge: frozen embeddings'"
+ "validation": "see reports/photo_appeal/report.md, row '4 ridge: frozen embeddings'",
+ "animal_output": {
+  "name": "animal",
+  "shape": "[N, 2]",
+  "meaning": "ImageNet-1k probability mass on the 118 dog classes and on the 5 domestic cat classes",
+  "source": "the backbone's own ImageNet classifier (torchvision weights), appended by src/add_animal_head.py; not trained on competition data",
+  "weights": "8-bit, symmetric, per tensor"
+ }
 }

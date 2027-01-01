@@ -1,10 +1,11 @@
 import { ageText, generateBio } from "./bio.js";
+import { analyseClip } from "./clip.js";
 import { coverUrl } from "./avatar.js";
 import { h, petName as displayName, rm } from "./dom.js";
 import { goalMeter, openCheckout, supportPageNodes, supportPanel } from "./fan-ui.js";
 import { goalProgress, milestone, waitingDays } from "./goals.js";
 import { dayKey, petTotals, recommendNext } from "./matching.js";
-import { photoTensorData, predictWait, scorePhotoData, warmUp } from "./models.js";
+import { ANIMAL_MIN, photoTensorData, predictWait, scorePhotoFull, warmUp } from "./models.js";
 import { addView, allPets, deleteFrom, deletePet, ensureSeeded, feedOrderLearned, getPet, loadLabels, putPet, resetAll, viewStats } from "./store.js";
 import { liveListNodes, liveNotice, livePageNodes } from "./live-ui.js";
 import { aboutSection, allTalk, talkSection } from "./talk-ui.js";
@@ -160,6 +161,7 @@ async function viewPet(id, created, markRead = true) {
         h("figure", { class: i === pet.coverIndex ? "is-cover" : "" },
           h("img", { src: p.dataUrl, alt: `Photo ${i + 1} of ${name}` }),
           h("figcaption", {}, `Appeal score ${p.score.toFixed(1)}`,
+            p.animal != null && p.animal < ANIMAL_MIN ? h("div", { class: "muted" }, "No dog or cat recognised in this photo, so it is not used as the cover.") : null,
             i === pet.coverIndex ? h("div", { class: "pick" }, pet.coverPickedBy === "model" ? "Model's pick for cover" : "Cover chosen by rescuer") : null,
             i !== pet.coverIndex && pet.source === "user"
               ? h("div", {}, h("button", { class: "linkish", type: "button", onclick: async () => {
@@ -260,7 +262,7 @@ function select(name, options, value) {
 const MIN_PHOTO_SIDE = 64;
 
 // True when the picture has almost no variation in brightness (an empty or single-colour image).
-// This is an input check, not an animal detector: a landscape or a document still passes.
+// This only catches empty pictures. Whether a dog or cat is in the picture is checked later, by the photo model (ANIMAL_MIN).
 function isBlank(chw) {
   const n = chw.length / 3;
   let sum = 0, sq = 0;
@@ -294,7 +296,7 @@ function viewRegister() {
   const photoError = h("p", { class: "error", role: "alert" });
   const status = h("p", { class: "status", role: "status", "aria-live": "polite" });
   const formError = h("p", { class: "error", role: "alert" });
-  const fileInput = h("input", { type: "file", accept: "image/*", multiple: true, hidden: true });
+  const fileInput = h("input", { type: "file", accept: "image/*,video/mp4,video/webm", multiple: true, hidden: true });
 
   function drawPreviews() {
     previews.replaceChildren(...photos.map((p, i) => h("figure", {},
@@ -306,7 +308,15 @@ function viewRegister() {
     const problems = [];
     for (const file of files) {
       if (photos.length >= MAX_PHOTOS) { problems.push(`Only the first ${MAX_PHOTOS} photos are kept.`); break; }
-      try { photos.push(await readPhoto(file)); } catch (e) { problems.push(e.message); }
+      try {
+        if (file.type.startsWith("video/")) {
+          // A short clip instead of photos: the photo model's best frames become the photos.
+          photoError.textContent = `Looking through ${file.name} for its best moments…`;
+          const clip = await analyseClip(file, { maxSeconds: 60 });
+          if (!clip.picks.length) problems.push(`No usable frame was found in ${file.name}.`);
+          for (const p of clip.picks) if (photos.length < MAX_PHOTOS) photos.push({ dataUrl: p.dataUrl, tensor: p.tensor });
+        } else photos.push(await readPhoto(file));
+      } catch (e) { problems.push(e.message); }
       drawPreviews();
     }
     photoError.textContent = problems.join(" ");
@@ -317,9 +327,9 @@ function viewRegister() {
     ondragover: (e) => { e.preventDefault(); drop.classList.add("over"); },
     ondragleave: () => drop.classList.remove("over"),
     ondrop: (e) => { e.preventDefault(); drop.classList.remove("over"); addFiles([...e.dataTransfer.files]); } },
-    h("p", {}, "Drop photos here, or"),
-    h("button", { class: "btn btn-ghost", type: "button", onclick: () => fileInput.click() }, "Choose photos"),
-    h("p", { class: "hint" }, `Up to ${MAX_PHOTOS}. Photos stay on this device. The best one is picked as the cover.`),
+    h("p", {}, "Drop photos or a short clip here, or"),
+    h("button", { class: "btn btn-ghost", type: "button", onclick: () => fileInput.click() }, "Choose photos or a clip"),
+    h("p", { class: "hint" }, `Up to ${MAX_PHOTOS} photos. From a clip (MP4 or WebM, up to a minute) the three best frames are taken. Everything stays on this device. The best photo is picked as the cover.`),
     fileInput);
 
   const breedSelect = h("select", { name: "Breed1" });
@@ -416,12 +426,16 @@ function viewRegister() {
       const scoredPhotos = [];
       for (const [i, p] of photos.entries()) {
         status.textContent = `Scoring photo ${i + 1} of ${photos.length}…`;
-        scoredPhotos.push({ dataUrl: p.dataUrl, score: await scorePhotoData(p.tensor) });
+        const s = await scorePhotoFull(p.tensor);
+        scoredPhotos.push({ dataUrl: p.dataUrl, score: s.score, animal: s.animal });
       }
       status.textContent = "Estimating the wait…";
       const wait = await predictWait(fields);
       let coverIndex = -1;
-      scoredPhotos.forEach((p, i) => { if (coverIndex < 0 || p.score > scoredPhotos[coverIndex].score) coverIndex = i; });
+      // The cover is the best-scored photo in which a dog or cat is recognised; only if there is none, the best of all.
+      const shows = (p) => p.animal == null || p.animal >= ANIMAL_MIN;
+      const pool = scoredPhotos.some(shows) ? scoredPhotos.filter(shows) : scoredPhotos;
+      scoredPhotos.forEach((p, i) => { if (pool.includes(p) && (coverIndex < 0 || p.score > scoredPhotos[coverIndex].score)) coverIndex = i; });
       const id = `pet-${crypto.randomUUID().slice(0, 8)}`;
       await putPet({
         id, source: "user", createdAt: Date.now(), fields, note, about,
@@ -461,6 +475,7 @@ function viewAbout() {
         h("li", {}, h("strong", {}, "Every pet has a small goal. "), "Each page shows how much of 30 days of care the last 30 days of support covered. People give more readily when a goal looks reachable, so the goal is one pet's month, not a large campaign total. When a pet is covered, its page points to a likely long-stayer who is not. The care cost is an assumed figure in this demo. Waiting-day milestones (day 30, 100, 200, 365) are shown a week ahead so fans can mark the day. A fan's first completed payment for a pet gives a fan number that never changes; free cheers earn none."),
         h("li", {}, h("strong", {}, "The rescuer tells the whole story. "), "Next to the automatic introduction, the rescuer writes how the animal came to them, its health and medical history, its character, and what it likes. These are shown as written and are never generated. A part left empty is shown as not written yet. Visitors can ask questions and leave comments; an answered question stays on the page for the next visitor. Fans who have paid are shown with their fan number."),
         h("li", {}, h("strong", {}, "One charge, many small gifts. "), "A card payment costs a percentage plus a fixed amount, so a RM3 treat paid on its own loses about a third to the payment company. A fan can top up a balance once and pay treats and monthly support from it. My support shows the card fees met so far next to what separate charges would have cost. Unused balance can be taken back."),
+        h("li", {}, h("strong", {}, "The rescuer films, the browser picks. "), "From a short clip the browser reads twelve frames, scores them with the same photo model, and offers the three best as photos, for an update or for a new profile. Empty frames are left out and blurred ones are marked down. Nothing is uploaded and no outside service is called. Frames where no dog or cat is recognised, or where it is only at the edge, are left out. The model was trained to compare photos of different pets, not frames of one clip, and a half-visible animal still gets through about a third of the time, so the rescuer makes the final choice."),
         h("li", {}, h("strong", {}, "Fans get news back. "), "The rescuer can post short updates with a photo or a video clip. One-off treats have names (a lick treat, playtime with a wand toy); they say what the gift is for, nothing is bought or shipped through the site, and one thank-you update answers everyone who gave since the last one, so a shelter films one clip a week instead of one per payment."),
         h("li", {}, h("strong", {}, "One live session for many fans. "), "About once a month a rescuer can show several pets in one live session on a channel they already use. This site carries the announcement, the questions fans send in beforehand (with votes, so the host answers the most wanted first) and a recap afterwards. It does not stream, and money is not collected in the stream: support stays on the pets' pages."),
         h("li", {}, h("strong", {}, "Adoption is a graduation. "), "When a pet finds a home, its monthly fans are paused and asked where to move their support. The suggestion favours pets likely to wait longest, then pets most like the one the fan chose (species, age, breed, size, fur, colours), then pets with few fans. On the real adoption data this kept the share of real long-stayers among suggestions at 88% (75% for a random pick) while spreading 100 fans over 84 pets instead of 73. Likeness is a defined measure, not a learned preference.")),
@@ -469,7 +484,7 @@ function viewAbout() {
       h("section", {}, h("h2", {}, "What the models are, and are not"),
         h("ul", {},
           h("li", {}, "Wait time: gradient-boosted trees trained on 14,993 PetFinder.my adoption profiles from 2018. In validation with rescuers held out, 63% of the pets it ranked in the top tenth were still waiting after 100 days, against 28% overall."),
-          h("li", {}, "Cover photo: a frozen MobileNetV3 image model with a linear layer trained on 9,912 Pawpularity photos. It orders two photos correctly about 62% of the time (70% when they are far apart)."),
+          h("li", {}, "Cover photo: a frozen MobileNetV3 image model with a linear layer trained on 9,912 Pawpularity photos. It orders two photos correctly about 62% of the time (70% when they are far apart). The same network also says whether a dog or a cat is in the picture, using the 123 dog and cat classes it was first trained on: in our check no chart, screenshot or drawn image passed, and about 98% of real pet photos did."),
           h("li", {}, "Both are ranking aids. Neither is accurate enough to promise anything about one pet, and both reflect Malaysian listings from past years."),
           h("li", {}, "Introductions come from sentence templates, not a language model, so they cannot invent a backstory."))),
       h("section", {}, h("h2", {}, "Demo data"),

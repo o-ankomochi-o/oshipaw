@@ -3,6 +3,8 @@
 
 import { dateText, h, petName, rm } from "./dom.js";
 import { allOf, allPets, deleteFrom, getMeta, putIn, setMeta } from "./store.js";
+import { analyseClip } from "./clip.js";
+import { activityLine, clock } from "./highlights.js";
 import * as S from "./support.js";
 import { UPDATE_LIMITS, backedPetIds, giftText, isForFan, unseenUpdates, unthanked, updatesFor, validateMediaFile, validateUpdate } from "./updates.js";
 
@@ -95,6 +97,47 @@ export async function updatesSection(pet, refresh) {
   const error = h("p", { class: "error", role: "alert" });
   const button = h("button", { class: "btn btn-small", type: "submit" }, "Post update");
 
+  // Best moments of a clip, picked in this browser by the photo model (web/js/highlights.js).
+  let chosenFrame = null; // a picked frame to post as a photo in place of the clip
+  const moments = h("div", { class: "moments", "aria-live": "polite" });
+  const showPicks = (result) => {
+    const choose = (dataUrl) => { chosenFrame = dataUrl; showPicks(result); };
+    const line = activityLine(result.activity.level, name);
+    moments.replaceChildren(
+      h("p", { class: "muted" }, `Read ${result.read} frames from ${clock(result.duration)} of video on this device. Frames with no dog or cat in view were left out; the photo model scored the rest.`),
+      result.picks.length
+        ? h("div", { class: "moment-row" }, result.picks.map((p, i) => h("button", { class: "moment", type: "button", "aria-pressed": String(chosenFrame === p.dataUrl), onclick: () => choose(chosenFrame === p.dataUrl ? null : p.dataUrl) },
+            h("img", { src: p.dataUrl, alt: `Moment ${i + 1}, at ${clock(p.t)}` }),
+            h("span", {}, `${clock(p.t)} · score ${p.score.toFixed(1)}${p.blurred ? " · a little blurred" : ""}`))))
+        : h("p", { class: "muted" }, "No usable frame was found in this clip."),
+      result.picks[0]?.unsure ? h("p", { class: "banner banner-warn" }, "No dog or cat was recognised in any frame of this clip, so these are a guess. Look before you post.") : null,
+      h("p", { class: "muted" }, chosenFrame ? "This photo will be posted in place of the clip. Press it again to post the clip." : "Press a photo to post it in place of the clip, or leave them to post the clip itself."),
+      line ? h("p", { class: "moment-line" }, h("span", {}, `Suggested line: “${line}”`),
+        h("button", { class: "linkish", type: "button", onclick: () => { text.value = (text.value.trim() ? text.value.trim() + " " : "") + line; } }, "Add to the text"),
+        h("span", { class: "muted" }, " It reflects how much the picture changed, not mood or health. Check it before posting.")) : null);
+  };
+  const pickButton = h("button", { class: "btn btn-ghost btn-small", type: "button", onclick: async () => {
+    const clip = file.files[0];
+    const problem = clip ? validateMediaFile(clip) : "Choose a video first.";
+    if (problem) { error.textContent = problem; return; }
+    error.textContent = "";
+    pickButton.disabled = true;
+    const status = h("p", { class: "muted", role: "status" }, "Loading the photo model…");
+    moments.replaceChildren(status);
+    try {
+      showPicks(await analyseClip(clip, { maxSeconds: UPDATE_LIMITS.videoSeconds + 0.5, onProgress: (done, total) => { status.textContent = `Reading the clip: frame ${done} of ${total}…`; } }));
+    } catch (err) {
+      moments.replaceChildren(pickButton);
+      error.textContent = err.message;
+    }
+    pickButton.disabled = false;
+  } }, "Pick the best moments from this clip");
+  file.addEventListener("change", () => {
+    chosenFrame = null;
+    const f = file.files[0];
+    moments.replaceChildren(...(f && f.type.startsWith("video/") ? [pickButton, h("span", { class: "hint" }, " The browser looks through the clip and offers its best three frames as photos. Nothing is uploaded.")] : []));
+  });
+
   const form = h("form", { class: "update-form", novalidate: true, onsubmit: async (e) => {
     e.preventDefault();
     error.textContent = "";
@@ -103,7 +146,7 @@ export async function updatesSection(pet, refresh) {
     if (problem) { error.textContent = problem; return; }
     button.disabled = true;
     try {
-      const media = picked ? await readMedia(picked) : null;
+      const media = chosenFrame ? { kind: "photo", dataUrl: chosenFrame } : picked ? await readMedia(picked) : null;
       const asThanks = thanks.checked && owed.payments > 0;
       await putIn("updates", {
         id: uid(), petId: pet.id, at: await S.now(), text: text.value.trim(), media,
@@ -118,6 +161,7 @@ export async function updatesSection(pet, refresh) {
   } },
     h("label", {}, "What is new?", text, h("span", { class: "hint" }, `Up to ${UPDATE_LIMITS.text} characters. Shown exactly as written.`)),
     h("label", {}, "Photo or short video (optional)", file, h("span", { class: "hint" }, `One file. Videos: MP4 or WebM, up to ${UPDATE_LIMITS.videoSeconds} seconds and ${UPDATE_LIMITS.videoBytes / 1024 / 1024} MB.`)),
+    moments,
     owed.payments > 0
       ? h("label", { class: "check" }, thanks, h("span", {}, `Send as a treat thank-you to the ${owed.fanIds.length} ${owed.fanIds.length === 1 ? "fan" : "fans"} who gave ${rm(owed.amount)} since ${owed.since ? "your last thank-you" : "the page opened"}. One post thanks them all.${giftText(owed.gifts) ? ` They chose: ${giftText(owed.gifts)}.` : ""}`))
       : h("p", { class: "muted" }, "No new paid support since the last thank-you, so this will be posted as ordinary news."),

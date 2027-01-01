@@ -101,7 +101,8 @@ onnxmltools, skl2onnx, onnxruntime, matplotlib; Node 20+ for the web runtime and
 - The wait-time ranking is useful, not sharp, and comes from 2018 listings in Malaysia. Pages show
   one of three groups, never a number of days.
 - The photo model's signal is modest, it was trained to compare photos of different pets, and it has
-  no guard against images without an animal.
+  a simple guard against images without a dog or cat (the ImageNet classes of the same network; see
+  `reports/photo_appeal/animal_check.md`), checked only on a few artificial pictures without animals.
 - The fundraising and abuse results are simulations built on assumed behaviour, not evidence from
   real donations.
 - The demo has no accounts: anyone can mark a pet as adopted, and a rescuer could support their own

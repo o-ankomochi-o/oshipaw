@@ -307,3 +307,11 @@ body[data-role="rescuer"] .role-bar { background: var(--calm-tint); border-style
 .pick-pets { display: flex; flex-wrap: wrap; gap: .3rem 1rem; border: 1px solid var(--line); border-radius: 12px; padding: .6rem .8rem; }
 .live-recap { background: var(--paper); border-radius: 12px; padding: .2rem 1rem 1rem; }
 .live-page > p:first-child { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+
+/* best moments of a clip */
+.moments { display: grid; gap: .5rem; }
+.moment-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: .5rem; }
+.moment { border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: .3rem; cursor: pointer; display: grid; gap: .25rem; font: 500 .8rem var(--sans); color: var(--ink); text-align: center; }
+.moment img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; display: block; }
+.moment[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.moment-line { font-size: .9rem; }
