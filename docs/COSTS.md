@@ -64,9 +64,9 @@ report says; the shares of the sponsor budget taken are what the Writeup quotes.
 | Item | Value |
 |---|---|
 | Model inference | None on a server. Both ONNX models run in the browser (*measured*: the demo makes no inference request). |
-| Files served on a first visit | 32.7 MB raw, 15.7 MB with gzip (*measured* over `web/`, excluding `web/dev` and `node_modules`) |
-| Transfer for 1,000 first visits | about 16 GB (33 GB if the host does not compress); later visits use the browser cache |
-| Static hosting | Usually inside a free tier; at an *assumed* US$0.10 per GB, US$1.6 to US$3.3 |
+| Files served on a first visit | 36.1 MB raw, 18.2 MB with gzip (*measured* over `web/`, excluding `web/dev` and `node_modules`) |
+| Transfer for 1,000 first visits | about 18 GB (36 GB if the host does not compress); later visits use the browser cache |
+| Static hosting | Usually inside a free tier; at an *assumed* US$0.10 per GB, US$1.8 to US$3.6 |
 | Database, payment webhooks, media storage | Not built. *Assumed* US$5 to 25 a month at this size, mostly fixed rather than per user. |
 
 Not covered: staff time, identity checks for rescuers, chargebacks, and storage growth from video

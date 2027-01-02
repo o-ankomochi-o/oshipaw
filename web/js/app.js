@@ -170,7 +170,7 @@ async function viewPet(id, created, markRead = true) {
                 } }, "Use as cover"))
               : null))))
     : h("p", {}, pet.source === "demo"
-        ? "Demo pets use drawn illustrations, so there is no photo to score. Their position inside a wait band uses a placeholder value."
+        ? "Demo pets use drawn illustrations, so there is no photo to score. Their starting position inside a wait group uses a placeholder value."
         : "No photo was uploaded. Profiles without photos waited longest in past data, so adding one is the single most useful edit.");
 
   const made = h("details", { class: "made", open: created },
@@ -178,12 +178,12 @@ async function viewPet(id, created, markRead = true) {
     h("div", {},
       h("section", {}, h("h3", {}, "Cover photo"), scored,
         hasPhotos && pet.source === "demo" ? h("p", { class: "muted" }, "Demo photos: the project author's own photos of other cats, not the animal in this synthetic profile. They are here so the photo model can be seen at work. The scores were computed by the same model before the page was built.") : null,
-        hasPhotos ? h("p", { class: "muted" }, "Scores come from a model trained on PetFinder.my Pawpularity data. It is only used to order this pet's own photos and, together with a daily shuffle, pets inside the same wait group in the feed.") : null),
+        hasPhotos ? h("p", { class: "muted" }, "Scores come from a model trained on PetFinder.my Pawpularity data. It orders this pet's own photos, and it is the starting point for the order inside a wait group in the feed until views and support say more.") : null),
       h("section", {}, h("h3", {}, "Expected wait"),
         h("p", {}, band(pet)),
         h("div", { class: "meter", role: "img", "aria-label": `${pct} percent` }, h("span", { style: `width:${pct}%` })),
         h("p", {}, `Among past profiles like this one, about ${pct} in 100 were still waiting after 100 days.`),
-        h("p", { class: "muted" }, "Learned from 2018 PetFinder.my listings in Malaysia. It orders the feed so likely long-stayers are seen first; inside a group the order is reshuffled every day so the same few pets do not hold the top. It is not a forecast for this pet.")),
+        h("p", { class: "muted" }, "Learned from 2018 PetFinder.my listings in Malaysia. It orders the feed so likely long-stayers are seen first; inside a group the order is learned from views and completed support, and a pet whose care is covered moves back. It is not a forecast for this pet.")),
       h("section", {}, h("h3", {}, "Introduction"),
         h("p", {}, "Written once, at registration, by fixed sentence templates filled with the profile fields. No language model, and nothing about history, personality or health beyond what the rescuer entered.")),
       h("section", { class: "rescuer-only" }, h("h3", {}, "Rescuer controls"),
@@ -484,7 +484,7 @@ function viewAbout() {
       h("section", {}, h("h2", {}, "What the models are, and are not"),
         h("ul", {},
           h("li", {}, "Wait time: gradient-boosted trees trained on 14,993 PetFinder.my adoption profiles from 2018. In validation with rescuers held out, 63% of the pets it ranked in the top tenth were still waiting after 100 days, against 28% overall."),
-          h("li", {}, "Cover photo: a frozen MobileNetV3 image model with a linear layer trained on 9,912 Pawpularity photos. It orders two photos correctly about 62% of the time (70% when they are far apart). The same network also says whether a dog or a cat is in the picture, using the 123 dog and cat classes it was first trained on: in our check no chart, screenshot or drawn image passed, and about 98% of real pet photos did."),
+          h("li", {}, "Cover photo: a frozen MobileNetV3 image model with a linear layer trained on 9,912 Pawpularity photos. It orders two photos correctly about 62% of the time (70% when they are far apart). The same network also says whether a dog or a cat is in the picture, using the 123 dog and cat classes it was first trained on: in our check no chart, screenshot or drawn image passed, and 97% of 1,000 real pet photos did."),
           h("li", {}, "Both are ranking aids. Neither is accurate enough to promise anything about one pet, and both reflect Malaysian listings from past years."),
           h("li", {}, "Introductions come from sentence templates, not a language model, so they cannot invent a backstory."))),
       h("section", {}, h("h2", {}, "Demo data"),

@@ -174,13 +174,17 @@ def write_cases() -> None:
         "cases": cases}, indent=1), encoding="utf-8")
 
 
-def main() -> None:
+def main(data: dict | None = None, out: Path | None = None, quiet: bool = False) -> None:
+    """data: dict of arrays (FIELDS, speed, es, band). Default: the repository's out-of-fold file."""
+    OUT = Path(out) if out else globals()["OUT"]
     OUT.mkdir(parents=True, exist_ok=True)
-    data = load()
+    from_repo = data is None
+    data = data or load()
     res = run(data)
     sens = {f"pool {p}, fans {f}": run(data, n_pool=p, n_fans=f, trials=60, seed=500) for p, f in [(100, 100), (1000, 100), (300, 300)]}
     (OUT / "metrics.json").write_text(json.dumps({"main": res, "sensitivity": sens, "weights": WEIGHTS, "days_listed_assumed": DAYS_LISTED.tolist()}, indent=1), encoding="utf-8")
-    write_cases()
+    if from_repo:
+        write_cases()  # the parity cases use the synthetic demo pets in the repository
 
     def table(r):
         rows = ["| Rule | Suggested pet is a real long-stayer | Similarity to the fan's pet | Same species | Different pets given a fan | Fans sent to the top 5 pets |", "|---|---|---|---|---|---|"]
@@ -224,7 +228,8 @@ def main() -> None:
     ax.grid(alpha=0.3)
     fig.tight_layout()
     fig.savefig(OUT / "tradeoff.png", dpi=150)
-    print((OUT / "report.md").read_text(encoding="utf-8"))
+    if not quiet:
+        print((OUT / "report.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

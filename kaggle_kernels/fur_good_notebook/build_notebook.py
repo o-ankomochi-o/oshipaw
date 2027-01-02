@@ -22,6 +22,8 @@ MODULES = {
     "photo_appeal.py": ROOT / "kaggle_kernels" / "photo_appeal" / "photo_appeal.py",
     "sim_fundraising.py": ROOT / "src" / "sim_fundraising.py",
     "sim_abuse.py": ROOT / "src" / "sim_abuse.py",
+    "sim_bandit.py": ROOT / "src" / "sim_bandit.py",
+    "recommend_eval.py": ROOT / "src" / "recommend_eval.py",
 }
 
 CELLS: list[tuple[str, str]] = []
@@ -45,7 +47,7 @@ when a pet is adopted its monthly fans are offered another pet who is still wait
 |---|---|---|
 | 1. Wait-time model | Adoption Prediction (`AdoptionSpeed`) | Ordering the feed: likely long-stayers first. Evaluated as a ranking. |
 | 2. Photo-appeal model | Pawpularity | Picking the cover photo among a pet's own photos, and ordering pets inside a wait group. |
-| 3. Simulations | Parts 1's predictions + stated assumptions | Does "long-stayers first" raise more money? Can fake engagement drain sponsor money? |
+| 3. Simulations | Parts 1's predictions + stated assumptions | Does "long-stayers first" raise more money? Does a feed order that learns help? Can fake engagement drain sponsor money? Who should get a pledge when a pet is adopted? |
 
 **How to read the results.** Every model is compared with trivial baselines on the same folds, folds
 never split a rescuer (part 1) or a duplicated photo (part 2), hyperparameters are fixed in advance,
@@ -295,13 +297,80 @@ display(Markdown((photo_appeal.OUT / "report.md").read_text(encoding="utf-8")))
 """)
 
 md("""
+### 2.1 Is there a dog or a cat in the picture?
+
+The photo model scores any image, including one with no animal in it. The frozen network already
+contains a rough answer: it was trained on ImageNet, which has 118 dog classes and 5 domestic cat
+classes. The sum of its probabilities on those 123 classes is used as a "dog or cat present" value,
+with **no new training and no competition labels**. The demo keeps a picture off the cover, and a clip
+frame out of the suggestions, when the value is under 0.15.
+
+The check below uses 1,000 Pawpularity photos (which all show a pet) and eight pictures drawn by the
+code (which show none). Only counts are shown.
+""")
+
+code("""
+from PIL import Image as PILImage, ImageDraw
+from torchvision.models import MobileNet_V3_Large_Weights, mobilenet_v3_large
+
+ANIMAL_MIN = 0.15
+DOG, CAT = list(range(151, 269)), list(range(281, 286))
+_net = mobilenet_v3_large(weights=MobileNet_V3_Large_Weights.IMAGENET1K_V2).eval()
+_mean, _std = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1), torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
+
+
+def animal_value(images):
+    out = []
+    with torch.no_grad():
+        for i in range(0, len(images), 50):
+            x = np.stack([np.asarray(im.convert("RGB").resize((224, 224), PILImage.BILINEAR), np.float32).transpose(2, 0, 1) / 255 for im in images[i:i + 50]])
+            p = torch.softmax(_net((torch.from_numpy(x) - _mean) / _std), 1)
+            out.append((p[:, DOG].sum(1) + p[:, CAT].sum(1)).numpy())
+    return np.concatenate(out)
+
+
+def drawn_pictures():
+    r = np.random.default_rng(0)
+    g = np.linspace(0, 255, 256, dtype=np.uint8)
+    pics = {"flat grey": PILImage.new("RGB", (256, 256), (128, 128, 128)), "flat white": PILImage.new("RGB", (256, 256), "white"),
+            "noise": PILImage.fromarray(r.integers(0, 255, (256, 256, 3), dtype=np.uint8)),
+            "gradient": PILImage.fromarray(np.stack([np.tile(g, (256, 1))] * 3, -1)),
+            "checkerboard": PILImage.fromarray((np.indices((256, 256)).sum(0) // 32 % 2 * 255).astype(np.uint8)).convert("RGB")}
+    doc = PILImage.new("RGB", (256, 256), "white"); d = ImageDraw.Draw(doc)
+    for row in range(20, 240, 14):
+        d.line([20, row, 20 + int(r.integers(120, 216)), row], fill=(40, 40, 40), width=3)
+    pics["text-like document"] = doc
+    land = PILImage.new("RGB", (256, 256), (140, 190, 235)); d = ImageDraw.Draw(land)
+    d.rectangle([0, 170, 256, 256], fill=(90, 150, 80)); d.polygon([(30, 170), (110, 70), (190, 170)], fill=(120, 120, 130)); d.ellipse([190, 25, 230, 65], fill=(250, 230, 120))
+    pics["drawn landscape"] = land
+    room = PILImage.new("RGB", (256, 256), (196, 206, 222)); ImageDraw.Draw(room).rectangle([0, 154, 256, 256], fill=(186, 160, 132))
+    pics["empty wall and floor"] = room
+    return pics
+
+
+_files = sorted((photo_appeal.DATA / "train").glob("*.jpg"))  # the same 1,000 as src/check_animal_head.py in the repository
+_pets = animal_value([PILImage.open(_files[i]) for i in np.random.default_rng(0).choice(len(_files), 1000, replace=False)])
+_drawn = drawn_pictures()
+_none = animal_value(list(_drawn.values()))
+display(pd.DataFrame({
+    "pictures": ["Pawpularity photos (random 1,000)", "drawn pictures with no animal (8)"],
+    "median": [np.median(_pets), np.median(_none)], "lowest": [_pets.min(), _none.min()], "highest": [_pets.max(), _none.max()],
+    f"at or above {ANIMAL_MIN}": [f"{(_pets >= ANIMAL_MIN).mean():.1%}", f"{(_none >= ANIMAL_MIN).mean():.0%}"],
+}).round(2))
+print("drawn pictures one by one:", {k: round(float(v), 2) for k, v in zip(_drawn, _none)})
+""")
+
+md("""
 **Limits of part 2.**
 
 - The signal is modest. The model is right about the order of two photos clearly more often than a
   coin, and far from always; it is a tie-breaker for the cover, and the rescuer can override it.
 - Pawpularity compares photos of *different* pets. We use the model to compare photos of the *same*
   pet, which this data cannot validate directly.
-- It scores any image, including one with no animal in it. The demo has no guard for that yet.
+- The dog-or-cat check in 2.1 is rough. The pictures without an animal are few and drawn; it has not
+  been tried on real photos of rooms, people, food or other animals, because the project has none it
+  may use. A few percent of real pet photos fall under the threshold, so the demo never refuses such a
+  photo; it only keeps it off the cover and says why.
 - Fine-tuning the whole network did not beat the frozen network with a linear layer on this amount of
   data, so the simpler and cheaper model is the one shipped.
 
@@ -309,8 +378,10 @@ md("""
 
 Two questions that the competition data cannot answer directly, because it contains no donations:
 
-- **3.1** If the feed puts likely long-stayers first, is more money raised?
+- **3.1** If the feed puts likely long-stayers first, is more money raised? And if the order inside a
+  wait group is learned from views and support?
 - **3.2** Can fake engagement drain a sponsor's matching budget, and which rules limit that?
+- **3.3** When a pet is adopted, which waiting pet should its fans be offered?
 
 Both simulations use the real pets and the out-of-fold predictions from part 1 (so the ranking is as
 imperfect as the real model). **Everything about supporters and attackers is assumed.** The assumptions
@@ -341,9 +412,35 @@ md("""
 - Offering to move a pledge when a pet is adopted is a bigger lever than the feed order, and depends
   strongly on how many fans accept. That acceptance rate is the first thing a pilot should measure.
 - Ordering by photo score raises more than ordering by wait group. The wait group decides *who* gets
-  the money. A fixed order inside a group sends most support to a handful of pets, which is why the
-  demo reshuffles the order inside a group every day; the setting is a judgment between total money
-  and spread.
+  the money.   money. A fixed order inside a group sends most support to a handful of pets, which is why the
+  first version of the demo reshuffled the order inside a group every day; the setting is a judgment
+  between total money and spread.
+
+**A feed order that learns.** The demo now replaces the daily shuffle. Inside a wait group it ranks by
+an upper confidence bound on each pet's support rate (supports per page view), which starts from the
+photo score and gives little-seen pets the benefit of the doubt. A pet whose 30 days of care are
+covered by recent support goes to the back of its group. The same simulator compares these orders;
+"the demo's feed after M4" is the shuffled order used in the tables above.
+
+*Module: learning feed orders, on top of the fundraising simulation.*
+""")
+module("sim_bandit.py")
+code("""
+import sim_bandit as sb
+
+sb.main(pets, variants=["default", "photo score tells nothing (photo_corr 0)"], quiet=True)
+display(Markdown((sf.OUT / "bandit.md").read_text(encoding="utf-8")))
+""")
+
+md("""
+**What the learning order adds, and costs.**
+
+- Learning the order raises more than the shuffled feed, and gets part of the way to the order one
+  could use if each pet's true appeal were known (the last rows, not achievable).
+- It concentrates money on fewer pets. The care-goal rule gives back some of the gain to spread
+  support again; the demo uses the order with the care-goal rule.
+- The simulated world is stationary and views depend on rank only, which flatters any learner. The
+  care costs are assumed figures.
 
 *Module: sponsor-matching abuse simulation. `Matcher` is a Python port of the demo's JavaScript rule.*
 """)
@@ -369,12 +466,44 @@ md("""
 - A real deployment also needs payer and recipient to be different people, verified rescuers, and
   matches released after the chargeback window. The demo does not have these.
 
+### 3.3 Who is offered a transferred pledge?
+
+When a pet is adopted, its monthly fans are asked where their pledge should go. The demo suggests a
+pet by expected wait first, then by likeness to the pet the fan chose (species, age, breed, size, fur,
+colours, gender, single or group), then by who has fewer fans. This is a replay on the real adoption
+table: pets and outcomes are real, the wait prediction is out-of-fold, and the standing pool is drawn
+with an assumed number of days listed per class. No fan choices exist in the data, so the likeness
+measure is a definition, not a learned preference.
+
+*Module: hand-over rules and their comparison. Its similarity function is a Python port of the demo's
+JavaScript rule.*
+""")
+module("recommend_eval.py")
+code("""
+import recommend_eval as rv
+
+rv_data = {k: df[k].to_numpy() for k in rv.FIELDS}
+rv_data.update(speed=y, es=es, band=band)
+rv.main(rv_data, out=WORK / "recommend", quiet=True)
+display(Markdown((WORK / "recommend" / "report.md").read_text(encoding="utf-8")))
+display(Image(str(WORK / "recommend" / "tradeoff.png")))
+""")
+
+md("""
+**What 3.3 says.** Suggesting only the pet with the longest predicted wait finds real long-stayers most
+often, and sends every fan to the same pet. Suggesting only the most similar pet does worse than a
+random pick at finding long-stayers. The demo's rule sits between: close to the first on long-stayers,
+close to the second on likeness, and it spreads fans over about as many pets as a random pick does.
+
 ## 4. From this notebook to the demo
 
 - The wait-time model (inputs B) is fitted on all rows, exported to ONNX and run in the browser with
   onnxruntime-web. The browser's feature encoding and outputs are checked against Python on a set of
   synthetic profiles in the repository.
-- The photo model (model 4) is exported as one ONNX file that takes the image and returns the score.
+- The photo model (model 4) is exported as one ONNX file that takes the image and returns the score,
+  together with the dog-or-cat value of 2.1 from the same network.
+- The feed order, the hand-over suggestion and the sponsor-matching rule are small JavaScript modules
+  with tests; the Python versions used in part 3 are checked against them in the repository.
 - Nothing is sent to a server: both models run on the visitor's device, and the site is static files.
   That is the reason for choosing small models throughout.
 - Profile text on a fan page is produced from the form fields by fixed templates and labelled as
@@ -409,7 +538,7 @@ def to_script() -> str:
     out = ["import shutil, sys, types", "from pathlib import Path", "if __name__ == '__main__':",
            "    _d = types.ModuleType('IPython.display')  # stand-in so the dry run needs no Jupyter",
            "    _d.display, _d.Markdown, _d.Image = print, (lambda s: s), (lambda p: p)",
-           "    _i = types.ModuleType('IPython'); _i.get_ipython = lambda: None", "    sys.modules['IPython'], sys.modules['IPython.display'] = _i, _d"]
+           "    _i = types.ModuleType('IPython'); _i.get_ipython = lambda: None; _i.version_info = (0, 0)", "    sys.modules['IPython'], sys.modules['IPython.display'] = _i, _d"]
     for kind, body in CELLS:
         if kind == "md":
             continue

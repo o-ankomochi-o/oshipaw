@@ -136,7 +136,7 @@ export function photoTensorData(source) {
 
 // Below this share of probability on the dog and cat classes, no dog or cat is recognised in the
 // picture. Chosen from reports/photo_appeal/animal_check.md: drawn images, charts and screenshots
-// stayed under 0.08, and about 98% of real pet photos were above it.
+// stayed under 0.08, and 97% of 1,000 real pet photos were above it.
 export const ANIMAL_MIN = 0.15;
 
 /** score: appeal, 1-100. animal: probability mass on dog + cat classes (null if the model file is an older one). */

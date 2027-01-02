@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "reports" / "photo_appeal"
-THRESHOLDS = [0.1, 0.2, 0.3, 0.5]
+THRESHOLDS = [0.1, 0.15, 0.2, 0.3, 0.5]  # 0.15 is the value the demo uses (ANIMAL_MIN)
 
 
 def tensor(im: Image.Image) -> np.ndarray:

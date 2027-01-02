@@ -37,7 +37,7 @@ The same analysis runs end to end as a Kaggle notebook, built from this reposito
 
 ## Why it costs almost nothing to run
 
-Both models are small ONNX files (5.8 MB and 11.9 MB) that run in the visitor's browser with
+Both models are small ONNX files (5.8 MB and 14.4 MB) that run in the visitor's browser with
 onnxruntime-web. The site is static files, there is no server-side inference and no language-model
 API: fan-page text comes from fixed templates. In this demo, profiles and support are stored in the
 visitor's own browser (IndexedDB), so nothing is shared between visitors; a real deployment needs a

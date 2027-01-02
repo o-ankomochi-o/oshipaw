@@ -37,18 +37,21 @@ VARIANTS = {
 }
 
 
-def main() -> None:
-    pets = load_pets()
+def main(pets: dict | None = None, variants: list[str] | None = None, quiet: bool = False) -> None:
+    """pets: dict of arrays speed / es / band / type (default: the repository's out-of-fold file)."""
+    pets = pets or load_pets()
+    chosen = {k: v for k, v in VARIANTS.items() if variants is None or k in variants}
     base = Cfg()
     cfgs = []
-    for (label, over), pol, tr, s in itertools.product(VARIANTS.items(), ORDERS, [False, True], SEEDS):
+    for (label, over), pol, tr, s in itertools.product(chosen.items(), ORDERS, [False, True], SEEDS):
         cfgs.append((label, replace(base, policy=pol, transfer=tr, seed=s, **over)))
     t0 = time.time()
     with Pool(initializer=_init, initargs=(pets,)) as pool:
         rows = pool.map(_run, [c for _, c in cfgs], chunksize=4)
     df = pd.DataFrame(rows)
     df["variant"] = [label for label, _ in cfgs]
-    print(f"{len(cfgs)} runs in {time.time() - t0:.0f}s")
+    if not quiet:
+        print(f"{len(cfgs)} runs in {time.time() - t0:.0f}s")
 
     ref = df[(df.policy == "newest") & (~df.transfer)].set_index(["variant", "seed"])["total"]
     df["ratio"] = [r.total / ref[(r.variant, r.seed)] for r in df.itertuples()]
@@ -77,7 +80,7 @@ def main() -> None:
           "support rate, from the views and supports logged so far. `goal` variants move a pet to the back of its group",
           "while new support in the last 30 days covers its assumed care cost (RM60 cat, RM90 dog).", "",
           "## Default assumptions", "", table(df[df.variant == "default"]), ""]
-    for label in list(VARIANTS)[1:]:
+    for label in list(chosen)[1:]:
         md += [f"## {label}", "", table(df[df.variant == label]), ""]
     md += ["## Limits", "",
            "- The simulated world is stationary: a pet's appeal never changes, which flatters any learner.",
@@ -86,9 +89,10 @@ def main() -> None:
            "- Care goals use two assumed figures and count new support only, not pledge renewals.", ""]
     (OUT / "bandit.md").write_text("\n".join(md), encoding="utf-8")
     keep = ["variant", "policy", "transfer", "seed", "total", "ratio", "vs_current", "share_to_long", "long_zero_frac", "top1pct_share"]
-    (OUT / "bandit.json").write_text(json.dumps({"base": asdict(base), "variants": VARIANTS,
+    (OUT / "bandit.json").write_text(json.dumps({"base": asdict(base), "variants": chosen,
         "summary": df[keep].groupby(["variant", "policy", "transfer"], sort=False).mean(numeric_only=True).drop(columns="seed").reset_index().to_dict("records")}, indent=1), encoding="utf-8")
-    print(table(df[df.variant == "default"]))
+    if not quiet:
+        print(table(df[df.variant == "default"]))
 
 
 if __name__ == "__main__":

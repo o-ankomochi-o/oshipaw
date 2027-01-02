@@ -110,11 +110,11 @@ export async function updatesSection(pet, refresh) {
             h("img", { src: p.dataUrl, alt: `Moment ${i + 1}, at ${clock(p.t)}` }),
             h("span", {}, `${clock(p.t)} · score ${p.score.toFixed(1)}${p.blurred ? " · a little blurred" : ""}`))))
         : h("p", { class: "muted" }, "No usable frame was found in this clip."),
-      result.picks[0]?.unsure ? h("p", { class: "banner banner-warn" }, "No dog or cat was recognised in any frame of this clip, so these are a guess. Look before you post.") : null,
+      result.picks[0]?.unsure ? h("p", { class: "banner banner-warn" }, "No dog or cat was recognised in any frame of this clip, so these are a guess. Look before you post.") : "",
       h("p", { class: "muted" }, chosenFrame ? "This photo will be posted in place of the clip. Press it again to post the clip." : "Press a photo to post it in place of the clip, or leave them to post the clip itself."),
       line ? h("p", { class: "moment-line" }, h("span", {}, `Suggested line: “${line}”`),
         h("button", { class: "linkish", type: "button", onclick: () => { text.value = (text.value.trim() ? text.value.trim() + " " : "") + line; } }, "Add to the text"),
-        h("span", { class: "muted" }, " It reflects how much the picture changed, not mood or health. Check it before posting.")) : null);
+        h("span", { class: "muted" }, " It reflects how much the picture changed, not mood or health. Check it before posting.")) : "");
   };
   const pickButton = h("button", { class: "btn btn-ghost btn-small", type: "button", onclick: async () => {
     const clip = file.files[0];
